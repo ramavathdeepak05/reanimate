@@ -5,8 +5,9 @@
 //   bun video/scripts/render.ts --page konect.html --tune film
 // konect.html?scenes=b3,b4 shows only those scenes (render.ts --query scenes=b3,b4).
 // Scenes, with the hand-overs between them in shots.js:
-//   b1  0 – 5.6     the Sales AI product on a filmed phone; the real touch; the hero peel to the plain chat
-//   b2  5.6 – 9.4   five wrappers peel to five identical chats
+//   b1  0 – 4.94    Sales AI's brand panel beside real footage; its price, a sticker a month; "Check what's
+//                   inside." as his finger comes down; the skin peels and the camera pulls back to the row
+//   b2  4.94 – 9.66 the row of five products: badges on, skins peel in a cascade, five identical chats
 import { start } from "../stage.js";
 import { DURATION, FPS } from "./shots.js";
 import { loadClips } from "./kit.js";

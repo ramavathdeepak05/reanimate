@@ -46,7 +46,7 @@ export function skin(parent, p, { x = 0, y = 0, sizes, start = 0, offset = 0 } =
   box(face, "k-skin-name", 98, 24, null, 60, p.name);
   const pic = tile(face, p.clip, { x: 20, y: 106, w: 328, h: 456, radius: 16, size: sizes[p.clip], start, offset, loop: true });
   box(face, "k-skin-price", 20, 586, null, null, `${p.price} / seat / mo`);
-  const b = badge(root, { x: 176, y: 112, font: 22 });
+  const b = badge(root, { x: 118, y: 114, font: 22 }); // inside the band, so it never slips under a neighbour
   b.style.transform = "rotate(-8deg)";
   return { el: root, face, badge: b, pic, w, h };
 }
