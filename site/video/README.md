@@ -35,6 +35,19 @@ bun video/scripts/render.ts --page vercel.html     # video/out/vercel.mp4
 
 The player is at `/video/vercel.html` on `serve.ts`.
 
+## The Konect ad
+
+`konect.html` is a third video on the same stage and renderer: a 65-second ad for Konect, cut to a voiceover. Type and drawn interface only, no recorded clips. Its scenes are in `src/konect/`; `main.js` lists them.
+
+```sh
+bun video/scripts/render.ts --page konect.html     # video/out/konect.mp4, silent
+bun video/scripts/konect-audio.ts mux              # video/out/konect-ad.mp4, with the voice and the music
+```
+
+The voiceover is nine lines in `assets/konect/vo/`, and `src/konect/vo.js` says when each word starts; the scenes read their timing from it, so pictures land on the words. To change the script, edit the lines in `scripts/konect-audio.ts`, then run `voice` and `timings` (both call the Gemini API and need `GEMINI_API_KEY`), and move any line's start there if it now runs into the next. `assets/konect/music.mp3` sits under the voice and dips while it speaks; delete it for voice only.
+
+The chat at 33–44 s is drawn, not filmed. The player is at `/video/konect.html` on `serve.ts` (it has no sound).
+
 ## Edit it
 
 ```sh

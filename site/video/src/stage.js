@@ -5,9 +5,10 @@ import { FPS, H, W, setManifest, settleImages, show } from "./lib.js";
 
 /**
  * scenes: modules with `name`, `from`, `to`, `init(root)`, `render(t)` and optionally `shift`, a delay that
- * lets a scene keep its own clock. fonts: font shorthands to load before anything is measured.
+ * lets a scene keep its own clock. fonts: font shorthands to load before anything is measured. clips: false
+ * for a page that shows no recorded clips.
  */
-export async function start({ scenes, duration, fonts }) {
+export async function start({ scenes, duration, fonts, clips = true }) {
   const roots = new Map();
   const stage = document.getElementById("stage");
 
@@ -22,7 +23,7 @@ export async function start({ scenes, duration, fonts }) {
 
   await Promise.all(fonts.map((f) => document.fonts.load(f)));
   await document.fonts.ready;
-  setManifest(await (await fetch("clips/manifest.json")).json());
+  if (clips) setManifest(await (await fetch("clips/manifest.json")).json());
   for (const s of scenes) {
     const root = document.createElement("section");
     root.className = `scene scene--${s.name}`;
