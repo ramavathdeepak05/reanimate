@@ -2,8 +2,13 @@
 // Hand-overs sit in the voice's gaps, on the music's downbeats (105 BPM, a downbeat every 2.286 s from 0.07).
 export const DURATION = 65;
 export const FPS = 30;
-export const H1 = 3.97; // the real touch lifts the product's corner; the hero peel follows
-export const H2 = 9.21; // the five chats sweep together into the receipt
+export const TOUCH = 105 / 30; // 3.5, on the beat at the end of "inside.": the man's fingertips reach the glass's corner
+export const H1 = 119 / 30; // 3.967: the glass peels off the table; the plain sheet is beneath
+export const S5_AT = 148 / 30; // cut on "same" to the bare chat on ink
+export const S6_AT = 225 / 30; // cut on the beat back to the table
+export const H2 = 9.21; // the plain chat card, alone on ink, is what beat 3 takes on
+/** Where the plain chat sits from the end of the peel to the end of beat 2: [x, y, w, h], screen px. */
+export const CHAT_RECT = [120, 150, 880, 660];
 export const H3 = 16.07; // dive into the receipt's dashboard row
 export const H4 = 25.21; // the black frame peels off
 export const H5 = 32.07; // a green panel slides under the phone

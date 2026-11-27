@@ -1,81 +1,143 @@
-// 4.94 – 9.66 s. "It's one of the same three AI models. With a new logo on it."
-// S5 4.94–7.17  Cut on "same" to the row: the plain chat beside four more made-up products, each a tall sticker
-//               in its own colour with its own moving picture. "Same AI." above.
-// S6 7.17–8.30  Cut in on "With": on "new logo" the four skins peel in quick succession, taking their pictures
-//               with them. "New logo." pushes "Same AI." aside.
-// S7 8.30–      Pull back: five identical chats. At H2 the line splits apart (b3 takes the chats on).
-import { lerp, prog, put, setStyle } from "../lib.js";
-import { C, F, SIZES, box, inOut, jolt, lockup, peeler, rise, riseEase, zoom } from "./kit.js";
-import { at } from "./cues.js";
-import { H2 } from "./shots.js";
-import { BAND, ROW, WRAPPERS, plain, skin, slotX } from "./ui.js";
+// 4.93 – 9.21 s (frames f148–f276). "It's one of the same three AI models. With a new logo on it."
+// S5 f148–224  Cut on "same" to ink: the bare chat alone, on the same pixels it had on the table. On each beat a
+//              different product's skin (its own moving picture, its own logo) is slapped onto it and torn off.
+//              "Same AI." at the right; an outline arrow points at the chat, a mark at its tail turning into each
+//              product's mark and back to the chat's square.
+// S6 f225–276  Cut on the beat back to the table: the plain sheet where the pane was, the chat on the same pixels.
+//              Logos flick through its header ("a new logo"), the last landing on "on"; the reply is marked; the
+//              last logo peels off. The line leaves and ink wipes over the table: the plain chat card, alone on
+//              ink, is what beat 3 takes on.
+import { clamp, lerp, put, setStyle } from "../lib.js";
+import { C, box, field, fprog, frame, inQuad, jolt, lockup, mark, outQuad, outQuint, outlineArrow, peeler2, settle, slap, snapEase, wipeEase } from "./kit.js";
+import { caret } from "./b1.js";
+import { CHAT_RECT, H2 } from "./shots.js";
+import { table } from "./table.js";
+import { PRODUCTS, logoPill, plainChat2, skin2 } from "./ui.js";
 
 export const name = "b2";
-export const from = 4.94;
-export const to = H2 + 0.45;
+export const from = 148 / 30;
+export const to = H2;
 
-const CUT_IN = 7.17; // "With"
-const PULL = 8.3;
-const PEEL_DUR = 0.44;
-const BADGES = () => [at(2, "three"), at(2, "three") + 0.24, at(2, "AI") - F, at(2, "AI") + 0.22];
+// one skin a beat (5.212, 5.784, 6.355, 6.927 s): slapped down 2 frames before the beat so it lands on it, held,
+// torn off toward the left in 7 frames; the bare chat shows for 3 frames between skins
+const SKINS = [
+  { key: "support", slap: 155, land: 157, tear: 162, corner: "br" },
+  { key: "hr", slap: 172, land: 174, tear: 179, corner: "tr" },
+  { key: "finance", slap: 189, land: 191, tear: 196, corner: "br" },
+  { key: "ops", slap: 206, land: 208, tear: 216, corner: "tr" },
+];
+// S6: a new logo every 3 frames; Ops AI lands on "on" (f239)
+const FLICK = [["sales", 226], ["support", 229], ["hr", 232], ["finance", 235], ["ops", 238]];
+const hexA = (hex, a) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(" ")} / ${a})`;
 
-let row, bands, replies, line, shift;
+let t6, ink, inkPanel, chat, pills, pillPeel, skins, flaps, sameLine, newLine, arrow, sel, marks;
 
 export function init(root) {
-  row = box(root, "k-world", 0, 0);
-  row.style.transformOrigin = "960px 600px";
-  replies = [];
-  bands = WRAPPERS.map((p, i) => {
-    replies.push(plain(row, { x: slotX(i), y: ROW.y }).querySelector(".k-reply span"));
-    if (i === 0) return null; // Sales AI was peeled in b1
-    return skin(row, p, { x: slotX(i), y: ROW.y, sizes: SIZES, offset: 1.3 * i });
+  const [cx, cy] = CHAT_RECT;
+  t6 = table(root, { glass: false, chat: false });
+  t6.camera(1);
+  ink = field(root, C.ink);
+  inkPanel = box(root, "k3-box", 1240, 0, 680, 1080);
+  inkPanel.style.background = C.ink;
+  chat = plainChat2(root, { x: cx, y: cy, backing: "card" });
+  pills = FLICK.map(([k]) => {
+    const p = logoPill(chat.el, k);
+    p._w = p.offsetWidth;
+    Object.assign(p.style, { left: `${832 - p._w}px`, top: "32px" });
+    return p;
   });
-  // the flaps go above every band, so a peeling skin passes over its neighbour
-  const flaps = box(row, "k-world", 0, 0);
-  bands.forEach((b, i) => {
-    if (b) b.set = peeler(b.face, BAND.w, BAND.h, { layer: flaps, x: slotX(i), y: ROW.y });
-  });
-  line = lockup(root, "Same AI. New logo.", { size: 88, color: C.paper, x: 960, y: 128, align: "center" });
-  // until "New logo." arrives, "Same AI." is centred on its own
-  const last = line.words[1].mask;
-  shift = (line.width() - (last.offsetLeft + last.offsetWidth)) / 2;
+  const ops = pills[4];
+  pillPeel = peeler2(ops, ops._w, 48, { layer: chat.el, x: 832 - ops._w, y: 32, back: C.paper, edge: "rgb(10 10 10 / 0.12)", edgeW: 1, light: [-0.7, 0.7], margin: 2, r: [6, 14], castO: [3, 4], castB: [5, 5], alpha: 0.18 });
+  skins = SKINS.map((s) => ({ ...s, ...skin2(root, s.key, { x: cx, y: cy }) }));
+  flaps = box(root, "k3-box", 0, 0);
+  for (const s of skins) s.peel = peeler2(s.el, 880, 660, { layer: flaps, x: cx, y: cy, back: C.paper, edge: hexA(PRODUCTS[s.key].hue, 0.7), edgeW: 3, light: [0.6, 0.8], margin: 1.6 });
+  sameLine = lockup(root, "Same AI.", { size: 96, color: C.paper, x: 1320, y: 488 - 0.81 * 96 });
+  newLine = lockup(root, "New logo.", { size: 96, color: C.paper, x: 1320, y: 596 - 0.81 * 96 });
+  arrow = outlineArrow(root, 1128, 455);
+  sel = box(root, "k3-sel", 1272, 443, 24, 24);
+  marks = { plain: mark("plain", 24, C.paper) };
+  for (const [k, p] of Object.entries(PRODUCTS)) marks[k] = mark(k, 24, p.hue);
 }
 
 export function render(t) {
-  const peels = [at(2, "new") - 3 * F, at(2, "logo") - 3 * F, at(2, "logo") + 0.18, at(2, "on") - 2 * F];
+  const f = frame(t);
+  const s6 = f >= 225;
 
-  // camera: creeps in; cut in on "With"; pulls back to the whole row
-  let s;
-  if (t < CUT_IN) s = zoom(1, 1.03, prog(t, from, CUT_IN));
-  else if (t < PULL) s = zoom(1.2, 1.17, prog(t, CUT_IN, PULL));
-  else s = zoom(1.17, 1, inOut(prog(t, PULL, 9.05)));
+  // ---- S6's table, its ink column and, at the end, the ink wipe; S5's ink field ----
+  setStyle(t6.world, "visibility", s6 ? "visible" : "hidden");
+  if (s6) t6.frame(Math.round(f) - 121); // source n340–391: clear of the late face at n395
+  put(ink, { o: s6 ? 0 : 1 });
+  const L = 1240 * (1 - wipeEase(fprog(t, 270, 276)));
+  setStyle(inkPanel, "visibility", s6 ? "visible" : "hidden");
+  setStyle(inkPanel, "left", `${L.toFixed(1)}px`);
+  setStyle(inkPanel, "width", `${(1920 - L).toFixed(1)}px`);
 
-  bands.forEach((b, i) => {
-    if (!b) return;
-    b.pic.frame(t);
-    const a = peels[i - 1];
-    // each product slaps its "AI-powered" badge on as the voice says "three AI models"; it pops off and drops
-    // just before its skin goes
-    const on = BADGES()[i - 1];
-    const land = t < on ? 0 : t < on + 4 * F ? lerp(1.6, 1, ((t - on) / (4 * F)) ** 2) : 1;
-    const pop = prog(t, a - 4 * F, a + 8 * F);
-    put(b.badge, { o: land && pop < 1 ? 1 : 0, s: land || 1, x: -pop * 50, y: -40 * Math.sin(Math.PI * Math.min(1, pop * 2)) + Math.max(0, pop - 0.3) ** 2 * 900, rz: -8 - pop * 70 });
-    // each skin peels from its top-left corner past the bottom-right, fast
-    const go = inOut(prog(t, a, a + PEEL_DUR));
-    b.set([0, 0], go > 0 ? [lerp(0, BAND.w * 3.3, go), lerp(0, BAND.h * 2.5, go)] : [0, 0]);
+  // ---- the chat: a paper card on ink; on the sheet in S6 until f270, when it becomes the card again ----
+  const jy = s6 ? 0 : SKINS.reduce((a, s) => a + jolt(t, s.land / 30, 4), 0);
+  chat.backing(!s6 || f >= 270 ? "card" : "none");
+  put(chat.el, { y: jy });
+  caret(chat, f);
+  setStyle(chat.reply, "background-size", `${(clamp((f - 244) / 14) * 100).toFixed(2)}% 100%`);
+
+  // ---- S5: the skins ----
+  put(flaps, { y: jy });
+  for (const s of skins) {
+    const sc = slap(t, s.slap, 1.04, s.land - s.slap); // 1.04 x 0.961 of the clip's frame: never above 100%
+    const u = f - s.tear;
+    const on = sc != null && u < 7 && !s6;
+    put(s.el, { o: on ? 1 : 0, s: sc ?? 1, y: jy });
+    const corner = s.corner === "br" ? [880, 660] : [880, 0];
+    if (!on) {
+      s.peel(corner, corner);
+      continue;
+    }
+    s.frame(Math.round(f) - s.slap);
+    const sp = clamp((f - s.slap) / (s.land - s.slap));
+    setStyle(s.el, "box-shadow", `0 ${lerp(22, 3, sp).toFixed(1)}px ${lerp(40, 8, sp).toFixed(1)}px rgb(0 0 0 / ${lerp(0.45, 0.3, sp).toFixed(3)})`);
+    const n = s.corner === "br" ? [-0.8, -0.6] : [-0.8, 0.6];
+    let d = 0, rel;
+    if (u >= 0) {
+      d = u < 1 ? 150 * outQuad(u) : u < 5 ? 150 + 2090 * inQuad((u - 1) / 4) : 2240;
+      if (u > 5) rel = { q: (u - 5) / 2, dx: -300, dy: s.corner === "br" ? -60 : 60, rot: s.corner === "br" ? -12 : 12, sc: 1.04 };
+    }
+    s.peel(corner, [corner[0] + n[0] * d, corner[1] + n[1] * d], rel);
+  }
+
+  // ---- the arrow, pointing at the chat, and the mark at its tail ----
+  const drawn = outQuint(fprog(t, 150, 156)) * (1 - fprog(t, 219, 222));
+  arrow.draw(drawn);
+  put(arrow.el, { o: s6 ? 0 : 1, x: -jy });
+  let cur = "plain", since = 150;
+  for (const s of SKINS) {
+    if (f >= s.slap) (cur = s.key), (since = s.slap);
+    if (f >= s.tear + 7) (cur = "plain"), (since = s.tear + 7);
+  }
+  if (sel._k !== cur) {
+    sel.innerHTML = marks[cur];
+    sel._k = cur;
+  }
+  put(sel, { o: f >= 150 && f < 221 ? 1 : 0, s: cur === "plain" ? 1 : 0.6 + 0.4 * snapEase(fprog(t, since, since + 5)), x: -jy });
+
+  // ---- the line: "Same" on the cut, "AI." on "AI"; "New logo." on its words; it leaves to the right at the end ----
+  settle(sameLine, t, [148, 175]);
+  settle(newLine, t, [219, 224]);
+  const out = inQuad(fprog(t, 267, 275));
+  put(sameLine.el, { x: 700 * out });
+  put(newLine.el, { x: 700 * out });
+
+  // ---- S6: the logo flick in the chat's header, then the last logo peels off ----
+  let active = -1;
+  FLICK.forEach(([, a], i) => {
+    if (s6 && f >= a) active = i;
   });
-  // the row knocks a little as each skin tears away
-  put(row, { s, y: peels.reduce((y, a) => y + jolt(t, a + 3 * F, 4), 0) });
-
-  // the identical replies are marked in all five chats at once
-  const mark = prog(t, 8.42, 8.9);
-  replies.forEach((r) => setStyle(r, "background-size", `${(mark * 100).toFixed(2)}% 100%`));
-
-  // "Same" is said on the cut; the rest rises on the words; "Same AI." moves over as "New logo." arrives
-  rise(line, t, [from, at(2, "AI") - 2 * F, at(2, "new") - 2 * F, at(2, "logo") - 2 * F]);
-  const over = riseEase(prog(t, at(2, "new") - 2 * F, at(2, "new") + 10 * F));
-  put(line.el, { x: shift * (1 - over) });
-  // H2: the line splits apart as the chats begin to sweep together
-  const out = prog(t, H2 - 0.12, H2 + 0.25) ** 2;
-  line.words.forEach((w, i) => put(w.mask, { x: (i < 2 ? -1 : 1) * out * 700 }));
+  pills.forEach((p, i) => {
+    const sc = i === active ? slap(t, FLICK[i][1], 1.08, 2) : null;
+    put(p, { o: sc == null || f >= 263 ? 0 : 1, s: sc ?? 1 });
+  });
+  const ops = pills[4];
+  if (f >= 256 && f < 263) {
+    const diag = Math.hypot(ops._w, 48);
+    const d = 2.4 * diag * fprog(t, 256, 262) ** 1.7;
+    pillPeel([0, 0], [(ops._w / diag) * d, (48 / diag) * d]);
+  } else pillPeel([0, 0], [0, 0]);
 }

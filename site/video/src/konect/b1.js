@@ -1,147 +1,143 @@
-// 0 – 4.94 s. "That AI tool you pay for every month? Check what's inside." / "It's one of the…"
-// S1 0–1.21   The made-up product, Sales AI: its violet brand panel beside a man using it (real footage); the
-//             "AI-powered" sticker is slapped across the seam.
-// S2 1.21–2.36 What it costs: the footage drops into a tile and price stickers are slapped on, one a month.
-// S3 2.36–TOUCH "Check what's inside." on ink beside the footage; his finger comes down to the screen.
-// S4 TOUCH–4.94 Cut on the touch to the product's skin, large: the badge pops off, the corner lifts, and from
-//             H1 the whole skin peels away while the camera pulls back from the plain chat underneath to the
-//             row of five products it sits in; on the last frame it is exactly b2's first.
-import { lerp, prog, put } from "../lib.js";
-import { C, F, SIZES, box, inOut, inQuad, jolt, lockup, peeler, rise, snapEase, tile, zoom } from "./kit.js";
-import { at } from "./cues.js";
-import { H1 } from "./shots.js";
-import { BAND, ROW, WRAPPERS, badge, icon, plain, priceSticker, skin, slotX } from "./ui.js";
+// 0 – 4.93 s (frames f0–f147). "That AI tool you pay for every month? Check what's inside."
+// S1 f0–36    Sales AI's own ad: a violet column with its light wordmark and the one "AI-powered" badge across the
+//             seam, beside a real contract being signed (Mixkit 241).
+// S2 f37–70   The same product in use: its dashboard as a frosted pane lying on a real sales team's table (Mixkit
+//             4809, from above). The plan prints $1,225 / mo on "pay"; the renewal rolls a month on "every" and
+//             again on "month?". The camera eases in to S3's framing.
+// S3 f71–118  A violet panel slides over the left third and "Check what's inside." settles on it. The man at the
+//             table reaches across; on the beat at the end of "inside." (f105) his fingertips reach the pane's
+//             corner: the badge flicks off, the pane jolts and its corner lifts.
+// S4 f119–147 The pane peels off the real table like a sticker; under it lies a plain frosted sheet with the bare
+//             chat (the same conversation, no logo). The panel slides away; b2 cuts on "same".
+import { clamp, clipImg, lerp, put, setSrc, setStyle } from "../lib.js";
+import { C, box, fprog, frame, inQuad, jolt, lockup, outCubic, outQuad, outQuint, peeler2, riseEase, settle, slap, snapEase, wipeEase, zoom } from "./kit.js";
+import { TOUCH } from "./shots.js";
+import { BADGE, GLASS, table } from "./table.js";
+import { badge2, clipFrame } from "./ui.js";
 
 export const name = "b1";
 export const from = 0;
-export const to = 4.94;
+export const to = 148 / 30;
 
-const S2 = 1.212, S3 = 2.355; // cuts on the music's beats
-export const TOUCH = 3.5; // his finger meets the screen: clip frame 46 is the last frame before the cut
-const P = WRAPPERS[0];
-const SPLIT = 820; // the seam between the brand panel and the footage, on a column line
-const CLIP0 = 100 / 30; // S1 and S2 play the clip from its frame 101
+const N0 = [-0.756, -0.655]; // the corner lifts toward the fingertips' approach
+const N1 = [-0.8, -0.6]; // and the peel turns to leave at the top left
+const unit = ([x, y]) => {
+  const L = Math.hypot(x, y);
+  return [x / L, y / L];
+};
+const setText = (e, s) => {
+  if (e._t !== s) e.textContent = e._t = s;
+};
+export const caret = (chat, f) => setStyle(chat.caret, "visibility", Math.floor(f + 1e-6) % 30 < 15 ? "visible" : "hidden");
 
-let s1, s1pic, s1icon, s1name, s1tag, s1badge;
-let s2, s2pic, stickers;
-let s3, s3pic, check;
-let s4, world, sk, peel, others;
-
-const SLAPS = () => [at(1, "pay"), at(1, "every") - F, at(1, "month?") - F, 2.21];
-const PILE = [[0, 0, -3], [30, -34, 4], [-22, 26, -1.5], [40, 14, 2.5]]; // offsets and turns of the stickers
+let s1, photo, wordmark, hero, t3, peel, panel, block, lines;
 
 export function init(root) {
-  // ---- S1 ----
-  s1 = box(root, "k-panel", 0, 0, 1920, 1080);
-  const violet = box(s1, "k-panel", 0, 0, SPLIT, 1080);
-  violet.style.background = P.hue;
-  s1icon = icon(violet, P, { x: 120, y: 120, size: 96 });
-  s1tag = lockup(violet, P.tag, { size: 38, color: "#fff", x: 120, y: 742, cls: "k-brand-tag" });
-  s1name = lockup(violet, P.name, { size: 176, color: "#fff", x: 110, y: 812, cls: "k-brand-name" });
-  s1pic = tile(s1, P.clip, { x: SPLIT, y: 0, w: 1920 - SPLIT, h: 1080, radius: 0, size: SIZES[P.clip], focus: [0.55, 0.5], offset: CLIP0 });
-  s1badge = badge(s1, { x: SPLIT - 214, y: 286, font: 40 });
+  // S1: the product's own ad
+  s1 = box(root, "k3-box", 0, 0, 1920, 1080);
+  box(s1, "k3-violet", 0, 0, 680, 1080);
+  const ph = box(s1, "k3-photo", 680, 0, 1240, 1080);
+  photo = clipImg(ph, "r3-ad", 1302, 1134, "");
+  Object.assign(photo.style, { left: "-31px", top: "-27px", transformOrigin: "651px 567px" });
+  wordmark = lockup(s1, "Sales AI", { size: 128, color: C.paper, x: 114, y: 450, cls: "k3-wordmark" });
+  hero = badge2(s1, "hero", { x: 530, y: 598 });
 
-  // ---- S2 ----
-  s2 = box(root, "k-panel", 0, 0, 1920, 1080);
-  s2.style.background = P.hue;
-  s2pic = tile(s2, P.clip, { x: 120, y: 120, w: 880, h: 840, radius: 24, size: SIZES[P.clip], focus: [0.6, 0.45], offset: CLIP0 });
-  // the stickers are slapped half onto the picture
-  stickers = ["JAN", "FEB", "MAR", "APR"].map((m) => priceSticker(s2, P, m, { x: 800, y: 350 }));
+  // S2–S4: the table, the pane on it, the sheet under the pane
+  t3 = table(root);
+  t3.glass.el.style.transformOrigin = `${GLASS.w / 2}px ${GLASS.h / 2}px`;
+  peel = peeler2(t3.glass.el, GLASS.w, GLASS.h, { layer: t3.layer, x: GLASS.x, y: GLASS.y, back: "#f3f2ee", edge: "rgb(255 255 255 / 0.85)", edgeW: 2, light: [-0.7, 0.7], margin: 1.6 });
 
-  // ---- S3 ----
-  s3 = box(root, "k-panel", 0, 0, 1920, 1080);
-  s3.style.background = C.ink;
-  s3pic = tile(s3, P.clip, { x: SPLIT, y: 0, w: 1920 - SPLIT, h: 1080, radius: 0, size: SIZES[P.clip], focus: [0.55, 0.5], start: S3, offset: 12 / 30 });
-
-  // ---- S4: the skin over the plain chat, in a world the camera moves ----
-  s4 = box(root, "k-panel", 0, 0, 1920, 1080);
-  s4.style.background = C.ink;
-  world = box(s4, "k-world", 0, 0);
-  world.style.transformOrigin = "0 0";
-  // the row as b2 has it: Sales AI first, then the four others (their badges come on in b2)
-  others = WRAPPERS.map((p, i) => {
-    plain(world, { x: slotX(i), y: ROW.y });
-    if (i === 0) return null;
-    const o = skin(world, p, { x: slotX(i), y: ROW.y, sizes: SIZES, offset: 1.3 * i });
-    put(o.badge, { o: 0 });
-    return o;
-  }).filter(Boolean);
-  sk = skin(world, P, { x: 0, y: ROW.y, sizes: SIZES, offset: CLIP0 });
-  // the flap goes above every band, so it passes over its neighbours
-  peel = peeler(sk.face, BAND.w, BAND.h, { layer: box(world, "k-world", 0, 0), x: 0, y: ROW.y });
-
-  // the line stays across the cut from S3 to S4
-  check = [lockup(root, "Check what's", { size: 88, color: C.paper, x: 120, y: 446 }), lockup(root, "inside.", { size: 88, color: C.paper, x: 120, y: 542 })];
+  // S3–S4: the violet panel and the line, which slide as one
+  panel = box(root, "k3-box", 0, 0, 1920, 1080);
+  box(panel, "k3-violet", 0, 0, 640, 1080);
+  block = box(panel, "k3-box", 0, 0);
+  lines = [["Check", 452], ["what's", 566], ["inside.", 680]].map(([w, base]) => lockup(block, w, { size: 104, color: C.paper, x: 112, y: base - 0.81 * 104 }));
 }
 
-/** A sticker slapped down at `a`: drops from 150% in 4 frames, squashes a touch, settles. */
-const slap = (t, a) => {
-  if (t < a) return null;
-  const u = (t - a) / F;
-  return u < 4 ? lerp(1.5, 1, inQuad(u / 4)) : 1 - 0.018 * Math.exp(-(u - 4) / 2) * Math.cos((u - 4) * 1.3);
-};
-
 export function render(t) {
-  const shot = t < S2 ? 1 : t < S3 ? 2 : t < TOUCH ? 3 : 4;
-  put(s1, { o: shot === 1 ? 1 : 0 });
-  put(s2, { o: shot === 2 ? 1 : 0 });
-  put(s3, { o: shot === 3 ? 1 : 0 });
-  put(s4, { o: shot === 4 ? 1 : 0 });
+  const f = frame(t);
+  const table1 = f >= 37;
+  put(s1, { o: table1 ? 0 : 1 });
+  setStyle(t3.world, "visibility", table1 ? "visible" : "hidden");
 
-  if (shot === 1) {
-    s1pic.frame(t);
-    put(s1pic.img, { x: -t * 14 }); // creep
-    put(s1icon, { s: lerp(0.82, 1, snapEase(prog(t, 0, 7 * F))) });
-    rise(s1name, t, [-0.12, -0.02]); // already rising on the first frame
-    rise(s1tag, t, [at(1, "tool") - 2 * F, at(1, "tool"), at(1, "tool") + F, at(1, "tool") + 2 * F]);
-    const b = slap(t, at(1, "AI"));
-    put(s1badge, { o: b ? 1 : 0, s: b ?? 1, rz: -7 });
+  if (!table1) {
+    setSrc(photo, clipFrame("r3-ad", Math.round(f)));
+    put(photo, { s: zoom(1240 / 1302, 1, clamp(f / 36)) });
+    settle(wordmark, t, [-2, 0], { xh: 0.53 });
+    const b = slap(t, 16, 1.3, 3); // lands on "AI"
+    put(hero, { o: b == null ? 0 : 1, s: b ?? 1 });
+    put(panel, { o: 0 });
+    return;
   }
 
-  if (shot === 2) {
-    s2pic.frame(t);
-    put(s2pic.img, { y: -(t - S2) * 10 });
-    const slaps = SLAPS();
-    stickers.forEach((e, i) => {
-      const s = slap(t, slaps[i]);
-      // each new sticker knocks the pile under it
-      const knock = slaps.slice(i + 1).reduce((y, a) => y + jolt(t, a + 4 * F, 7), 0);
-      const [dx, dy, r] = PILE[i];
-      put(e, { o: s ? 1 : 0, s: s ?? 1, x: dx, y: dy + knock, rz: r + (t - slaps[i]) * 0.8 });
-    });
+  // ---- the table: S2 eases in to S3's framing; S3 and S4 hold it ----
+  t3.camera(f < 70 ? zoom(0.96, 1, fprog(t, 37, 70)) : 1);
+  t3.frame(Math.round(f) - 37);
+  caret(t3.sheet.chat, f);
+  const g = t3.glass;
+  const down = 1.02 - 0.02 * outQuint(fprog(t, 37, 42)); // the pane is set down on the cut
+  const jy = jolt(t, TOUCH, 2); // and knocked by the touch
+  put(g.el, { s: down, y: jy });
+  put(t3.layer, { o: f < 144 ? 1 : 0, y: jy });
+
+  // its interface comes up part by part, then the numbers count, the price prints, the reply types
+  const rise = (e, a) => put(e, { o: f >= a - 1e-6 ? 1 : 0, y: 12 * (1 - riseEase(fprog(t, a, a + 5))) });
+  rise(g.head, 37);
+  rise(g.panel, 38);
+  g.kpis.forEach((k, i) => rise(k.el, 38 + i));
+  rise(g.plan, 40);
+  rise(g.chart, 42);
+  rise(g.you, 43);
+  rise(g.input, 44);
+  rise(g.ai, 45);
+  const c = outQuint(fprog(t, 40, 54));
+  g.kpis.forEach((k) => setText(k.value, k.fmt(k.target * (0.82 + 0.18 * c))));
+  const pr = outCubic(fprog(t, 40, 44)); // "pay"
+  g.print.forEach((e) => setStyle(e, "clip-path", `inset(0 ${((1 - pr) * 100).toFixed(2)}% 0 0)`));
+  g.bars.forEach((b, i) => put(b, { sy: Math.max(0.001, outQuint(fprog(t, 43 + i, 48 + i))) }));
+  const shown = f < 45 ? 0 : Math.min(g.words.length, 2 * (Math.floor((f - 45) / 2 + 1e-6) + 1));
+  g.words.forEach((w, i) => setStyle(w, "visibility", i < shown ? "visible" : "hidden"));
+  // the renewal rolls a month on "every" (f52) and on "month?" (f59)
+  const MONTHS = ["Dec 1", "Jan 1", "Feb 1"];
+  const step = f < 52 ? 0 : f < 59 ? 1 : 2;
+  const p = step ? outCubic(fprog(t, step === 1 ? 52 : 59, step === 1 ? 55 : 62)) : 1;
+  setText(g.odo[0], MONTHS[Math.max(0, step - 1)]);
+  setText(g.odo[1], MONTHS[step]);
+  put(g.odo[0], { o: step && p < 1 ? 1 : 0, y: -14 * p });
+  put(g.odo[1], { y: 14 * (1 - p) });
+
+  // the badge sits on the pane (set down with it) until the touch; then it pops and flies off, up and right
+  if (f < TOUCH * 30 - 1e-6) {
+    setStyle(t3.badge, "transform-origin", `${GLASS.x + GLASS.w / 2 - BADGE.x}px ${GLASS.y + GLASS.h / 2 - BADGE.y}px`);
+    put(t3.badge, { s: down });
+  } else {
+    const pop = outQuad(fprog(t, 105, 107));
+    const fly = inQuad(fprog(t, 107, 115));
+    setStyle(t3.badge, "transform-origin", "50% 50%");
+    put(t3.badge, { o: f < 116 ? 1 : 0, s: 1 + 0.14 * pop, x: 260 * fly, y: -420 * fly + jy, rz: 38 * fly });
+    setStyle(t3.badge, "box-shadow", `inset 0 0 0 2px #6b4dff, 0 ${(4 + 22 * fly).toFixed(1)}px ${(12 + 18 * fly).toFixed(1)}px rgb(0 0 0 / ${(0.14 - 0.04 * fly).toFixed(3)})`);
   }
 
-  if (shot === 3) {
-    s3pic.frame(t);
-    put(s3pic.img, { x: -(t - S3) * 10 });
+  // the pane's bottom-right corner lifts at the touch (f105) and, from H1 (f119), the whole pane peels off
+  const C0 = [GLASS.w, GLASS.h];
+  let grip = C0, rel;
+  if (f >= 105 && f < 119) {
+    const d = 198 * snapEase(fprog(t, 105, 118));
+    grip = [C0[0] + N0[0] * d, C0[1] + N0[1] * d];
+  } else if (f >= 119) {
+    const q = fprog(t, 119, 139);
+    const d = 198 + 2642 * q ** 1.7;
+    const n = unit([lerp(N0[0], N1[0], q), lerp(N0[1], N1[1], q)]);
+    grip = [C0[0] + n[0] * d, C0[1] + n[1] * d];
+    const r = inQuad(fprog(t, 139, 143));
+    if (r > 0) rel = { q: r, dx: -420, dy: -300, rot: -18, sc: 1.06 };
   }
+  peel(C0, grip, rel);
 
-  // "Check what's inside." rises on its words and leaves to the left as the skin peels
-  const words = [at(1, "Check"), at(1, "what's") - 2 * F, at(1, "inside.") - 2 * F];
-  rise(check[0], t, words.slice(0, 2));
-  rise(check[1], t, words.slice(2));
-  const out = inQuad(prog(t, 4.28, 4.28 + 8 * F));
-  check.forEach((lk) => put(lk.el, { o: shot >= 3 && out < 1 ? 1 : 0, x: -out * 1000 }));
-
-  if (shot === 4) {
-    sk.pic.frame(t);
-    others.forEach((o) => o.pic.frame(t));
-    // camera: close on the skin's top-left corner, creeping; from H1 it pulls back until the row is at rest
-    // (scale 1, where b2 takes it on), the skin's corner travelling from (880, 140) to its place in the row
-    const pull = inOut(prog(t, H1, to));
-    const k = t < H1 ? zoom(2.3, 2.24, prog(t, TOUCH, H1)) : zoom(2.24, 1, pull);
-    const cx = lerp(880, 0, pull), cy = lerp(140, ROW.y, pull);
-    put(world, { x: cx, y: cy - k * ROW.y + jolt(t, TOUCH, 6), s: k });
-
-    // the badge pops off on the touch: lifts, turns, flies out of frame (up and right, clear of the line)
-    const b = prog(t, TOUCH, TOUCH + 0.34);
-    put(sk.badge, { o: b < 1 ? 1 : 0, x: (b ** 1.3) * 320, y: -(b ** 1.7) * 460, rz: -8 + b * 50, s: 1 + Math.sin(Math.PI * Math.min(1, b * 3)) * 0.14 });
-
-    // the corner dog-ears, then (H1) the whole skin peels from the top-left past the bottom-right
-    const ear = snapEase(prog(t, TOUCH + 0.08, H1));
-    const go = prog(t, H1, to) ** 1.6; // pulled ever faster, until it is gone at the cut
-    const g0 = [64 * ear, 52 * ear];
-    const g1 = [BAND.w * 3.3, BAND.h * 2.5];
-    peel([0, 0], go > 0 ? [lerp(g0[0], g1[0], go), lerp(g0[1], g1[1], go)] : g0);
-  }
+  // S3: the violet panel slides in over the left third; the line settles on it; panel and line leave at f127
+  const pin = outCubic(fprog(t, 70, 74));
+  const pout = wipeEase(fprog(t, 127, 140));
+  put(panel, { o: f >= 71 && pout < 1 ? 1 : 0, x: -640 * (1 - pin) - 640 * pout });
+  lines.forEach((lk, i) => settle(lk, t, [[78], [85], [91]][i]));
+  put(block, { y: -8 * fprog(t, 96, 147) });
 }
