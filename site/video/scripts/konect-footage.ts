@@ -19,8 +19,23 @@ const LOG: { clips: { key: string; file: string }[] } = JSON.parse(readFileSync(
 
 // in: source second the clip starts at; frames: output frames at 30 fps; step: keep every step-th source frame;
 // crop: [x, y, w, h] in source pixels; size: output size (never larger than the crop); screens: green screens to track.
-type Clip = { in: number; frames: number; step?: number; crop?: [number, number, number, number]; size: [number, number]; screens?: number; green?: number };
+// levels: grade by input black/white, gamma and saturation instead of the automatic grade (see konect-plate.py);
+// frost: a blurred copy of the crop (gaussian sigma in source px, then saturation times sat), shown at its own size.
+type Levels = { black: number; white: number; gamma: number; sat: number };
+type Clip = {
+  in: number;
+  frames: number;
+  step?: number;
+  crop?: [number, number, number, number];
+  size: [number, number];
+  screens?: number;
+  green?: number;
+  levels?: Levels;
+  frost?: { sigma: number; sat: number };
+};
 const HD: [number, number, number, number] = [0, 0, 1920, 1080];
+// the meeting table (mixkit 4809) and its frosted copy behind the glass and the sheet share one grade
+const MEET: Levels = { black: 0.1, white: 0.95, gamma: 0.95, sat: 1.3 };
 const CLIPS: Record<string, Clip> = {
   "phone-reach": { in: 6.3, frames: 108, size: [1920, 1080], screens: 1 },
   sales: { in: 1.0, frames: 180, size: [1920, 1080] }, // also the close-up's picture, so full size
@@ -43,6 +58,15 @@ const CLIPS: Record<string, Clip> = {
   "typing-b": { in: 2.0, frames: 60, size: [960, 540] },
   whiteboard: { in: 1.0, frames: 60, size: [960, 540] },
   keyboard: { in: 1.0, frames: 180, size: [960, 540] },
+  // round 3. r3-meet and r3-frost start at n236 and r3-frost frame k is r3-meet frame k; r3-frost is the rect
+  // x 1030-2150, y 40-880 of the table, which the glass and then the sheet always cover. The skins are shown at 0.961.
+  "r3-ad": { in: 2.002, frames: 40, crop: [320, 0, 2480, 2160], size: [1302, 1134], levels: { black: 0.025, white: 0.92, gamma: 1.0, sat: 1.0 } },
+  "r3-meet": { in: 7.8745, frames: 156, crop: [1030, 0, 2080, 1140], size: [2080, 1140], levels: MEET }, // n236-n391, 1:1 at 29.97 fps
+  "r3-frost": { in: 7.8745, frames: 156, crop: [1030, 40, 1120, 840], size: [1120, 840], levels: MEET, frost: { sigma: 28, sat: 0.65 } },
+  "r3-support": { in: 3.6, frames: 24, crop: [1000, 0, 920, 690], size: [916, 687], levels: { black: 0.06, white: 0.74, gamma: 1.25, sat: 1.35 } },
+  "r3-hr": { in: 6.215, frames: 24, crop: [180, 100, 1100, 825], size: [916, 687], levels: { black: 0.078, white: 0.664, gamma: 1.04, sat: 1.0 } },
+  "r3-finance": { in: 4.004, frames: 24, crop: [1700, 300, 1760, 1320], size: [916, 687], levels: { black: 0.09, white: 0.96, gamma: 0.86, sat: 1.15 } },
+  "r3-ops": { in: 6.006, frames: 24, crop: [0, 520, 1080, 810], size: [916, 687], levels: { black: 0.15, white: 0.68, gamma: 1.06, sat: 0.85 } },
 };
 
 const args = process.argv.slice(2);
@@ -59,9 +83,11 @@ for (const key of only) {
   if (!existsSync(file)) throw new Error(`${key}: download ${entry.file} into video/footage/masters/ first (page in footage.json)`);
   const out = join(VIDEO, "clips", key);
   rmSync(out, { recursive: true, force: true });
-  const job = { file, out, in: c.in, step: c.step ?? 1, crop: c.crop ?? HD, size: c.size, frames: c.frames, screens: c.screens ?? 0, green: c.green ?? 40 };
+  // levels and frost are left out of the job when unset (JSON.stringify drops undefined)
+  const job = { file, out, in: c.in, step: c.step ?? 1, crop: c.crop ?? HD, size: c.size, frames: c.frames, screens: c.screens ?? 0, green: c.green ?? 40, levels: c.levels, frost: c.frost };
   writeFileSync(join(tmp, "job.json"), JSON.stringify(job));
-  const r = spawnSync(PYTHON, [join(VIDEO, "scripts", "konect-plate.py"), join(tmp, "job.json")], { encoding: "utf8" });
+  // -I: isolated mode, so nothing near the footage or in the environment can change what Python imports
+  const r = spawnSync(PYTHON, ["-I", join(VIDEO, "scripts", "konect-plate.py"), join(tmp, "job.json")], { encoding: "utf8" });
   if (r.status !== 0) throw new Error(`${key}: ${r.stderr.slice(-1200)}`);
   const report = JSON.parse(r.stdout.trim().split("\n").pop()!);
   manifest[key] = { frames: c.frames, fps: 30, size: c.size, screens: c.screens ?? 0 };

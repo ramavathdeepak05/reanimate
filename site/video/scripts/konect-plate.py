@@ -7,6 +7,13 @@ front of the screen (fingers) into WebP frames with alpha. Called by konect-foot
 Retiming never repeats or blends frames: source frames are taken in order (every `step`-th) and shown one per
 output frame, so a 24 fps clip plays at 1.25x and a 25 fps clip at 1.2x.
 
+Grade: by default grade_lut's exposure curve and an HSV saturation scale. A job with
+`levels: {black, white, gamma, sat}` is graded by those instead, per sRGB channel in 0..1 after the crop and
+resize: o = 0.02 + 0.93 * clip((in - black) / (white - black), 0, 1) ** gamma, then saturation about Rec.709 luma,
+o = clip(L + sat * (o - L), 0, 1); its JPEGs are written at quality 94. A job with `frost: {sigma, sat}` (needs
+`levels`, no resize) is a blurred copy of the crop: the crop grown by 3 sigma on every side (within the frame) is
+graded, blurred with a gaussian of `sigma` source px, cut back to the crop, and its saturation multiplied by `sat`.
+
 Screen tracking: the screen is the largest region of strong green (G well above R and B). Its outline is
 reduced to four sides, and each side is refitted as a straight line through the outline points that lie close
 to it, so a finger crossing an edge does not bend the side. Corners are where the sides meet, smoothed over
@@ -28,6 +35,10 @@ x0, y0, cw, ch = job["crop"]
 W, H = job["size"]
 n = job["frames"]
 screens = job.get("screens", 0)
+levels = job.get("levels")
+frost = job.get("frost")
+if frost and (not levels or screens or (cw, ch) != (W, H)):
+    raise SystemExit(f"{src}: frost needs levels, no screens and size equal to the crop")
 os.makedirs(f"{out}/f", exist_ok=True)
 
 cap = cv2.VideoCapture(src)
@@ -59,6 +70,34 @@ def grade_lut(sample):
     v = np.clip(x**g, 0, 1)
     v = v + 0.06 * np.sin(np.pi * v) * (v - 0.5) * 2 * (1 - abs(2 * v - 1))
     return np.clip(v * 255 + 0.5, 0, 255).astype(np.uint8)
+
+
+def saturate(o, s):
+    """Saturation about Rec.709 luma, on a float BGR image in 0..1."""
+    L = (0.0722 * o[..., 0] + 0.7152 * o[..., 1] + 0.2126 * o[..., 2])[..., None]
+    return np.clip(L + s * (o - L), 0, 1)
+
+
+def level(img):
+    """The job's levels grade: BGR uint8 in, float BGR in 0..1 out."""
+    v = img.astype(np.float32) / 255
+    o = 0.02 + 0.93 * np.clip((v - levels["black"]) / (levels["white"] - levels["black"]), 0, 1) ** levels["gamma"]
+    return saturate(o, levels["sat"])
+
+
+def to8(o):
+    return np.clip(o * 255 + 0.5, 0, 255).astype(np.uint8)
+
+
+def frosted(f):
+    """The crop, graded and blurred with the picture around it (the crop grown by 3 sigma, within the frame)."""
+    s = frost["sigma"]
+    m = int(math.ceil(3 * s))
+    gx0, gy0 = max(0, x0 - m), max(0, y0 - m)
+    gx1, gy1 = min(f.shape[1], x0 + cw + m), min(f.shape[0], y0 + ch + m)
+    r = cv2.GaussianBlur(level(f[gy0:gy1, gx0:gx1]), (0, 0), s, borderType=cv2.BORDER_REFLECT_101)
+    r = r[y0 - gy0 : y0 - gy0 + ch, x0 - gx0 : x0 - gx0 + cw]
+    return to8(saturate(r, frost["sat"]))
 
 
 def order(pts):
@@ -149,10 +188,13 @@ if screens:
     os.makedirs(alpha_dir, exist_ok=True)
 greens = []
 for k, f in enumerate(frames()):
+    if frost:
+        cv2.imwrite(f"{out}/f/{k + 1:04d}.jpg", frosted(f), [cv2.IMWRITE_JPEG_QUALITY, 94])
+        continue
     f = f[y0 : y0 + ch, x0 : x0 + cw]
     if (cw, ch) != (W, H):
         f = cv2.resize(f, (W, H), interpolation=cv2.INTER_AREA)
-    if lut is None:
+    if lut is None and not levels:
         lut = grade_lut(f)
     if screens:
         b, g, r = [c.astype(np.int16) for c in cv2.split(f)]
@@ -192,17 +234,20 @@ for k, f in enumerate(frames()):
         fb, fg_, fr = cv2.split(f)
         fg_ = np.minimum(fg_, np.maximum(fr, fb))
         fgimg = cv2.merge([fb, fg_, fr])
-        fgimg = cv2.LUT(fgimg, lut)
+        fgimg = to8(level(fgimg)) if levels else cv2.LUT(fgimg, lut)
         rgba = cv2.cvtColor(fgimg, cv2.COLOR_BGR2BGRA)
         rgba[:, :, 3] = (alpha * 255 + 0.5).astype(np.uint8)
         # crop the alpha layer to where it can be non-zero, to keep files small
         cv2.imwrite(f"{alpha_dir}/{k + 1:04d}.webp", rgba, [cv2.IMWRITE_WEBP_QUALITY, 92])
-    g = cv2.LUT(f, lut)
-    if job.get("saturation", 0.95) != 1:
-        hsv = cv2.cvtColor(g, cv2.COLOR_BGR2HSV).astype(np.float32)
-        hsv[:, :, 1] *= job.get("saturation", 0.95)
-        g = cv2.cvtColor(np.clip(hsv, 0, 255).astype(np.uint8), cv2.COLOR_HSV2BGR)
-    cv2.imwrite(f"{out}/f/{k + 1:04d}.jpg", g, [cv2.IMWRITE_JPEG_QUALITY, 92])
+    if levels:
+        g, quality = to8(level(f)), 94
+    else:
+        g, quality = cv2.LUT(f, lut), 92
+        if job.get("saturation", 0.95) != 1:
+            hsv = cv2.cvtColor(g, cv2.COLOR_BGR2HSV).astype(np.float32)
+            hsv[:, :, 1] *= job.get("saturation", 0.95)
+            g = cv2.cvtColor(np.clip(hsv, 0, 255).astype(np.uint8), cv2.COLOR_HSV2BGR)
+    cv2.imwrite(f"{out}/f/{k + 1:04d}.jpg", g, [cv2.IMWRITE_JPEG_QUALITY, quality])
 
 report = {"frames": n, "size": [W, H], "sourceFps": fps}
 if screens:
