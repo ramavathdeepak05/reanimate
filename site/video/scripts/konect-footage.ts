@@ -75,7 +75,17 @@ const CLIPS: Record<string, Clip> = {
   keyboard: { in: 1.0, frames: 180, size: [960, 540] },
   // round 3. r3-meet and r3-frost start at n236 and r3-frost frame k is r3-meet frame k; r3-frost is the rect
   // x 1030-2150, y 40-880 of the table, which the glass and then the sheet always cover. The skins are shown at 0.961.
-  "r3-ad": { in: 2.002, frames: 40, crop: [320, 0, 2480, 2160], size: [1302, 1134], levels: { black: 0.025, white: 0.92, gamma: 1.0, sat: 1.0 } },
+  // r3-ad: the contract's footer line ("... Fannie Mae HOMESTYLE MODEL DOCUMENT", fitted to its ink at -38.6 degrees) and
+  // the form note after it ("Form 3734 11/01 (page 6 of 7 pages)") are painted out; no hand, pen or shadow comes
+  // within 27 px of either polygon over the 40 frames
+  "r3-ad": {
+    in: 2.002,
+    frames: 40,
+    crop: [320, 0, 2480, 2160],
+    size: [1302, 1134],
+    levels: { black: 0.025, white: 0.92, gamma: 1.0, sat: 1.0 },
+    erase: [...strip([947.9, 1385.3], [1737.4, 755.4], 22, 80), [[1731.3, 739.8], [1875.9, 624.4], [1907.1, 663.5], [1762.5, 778.9]]],
+  },
   "r3-meet": { in: 7.8745, frames: 156, crop: [1030, 0, 2080, 1140], size: [2080, 1140], levels: MEET }, // n236-n391, 1:1 at 29.97 fps
   "r3-frost": { in: 7.8745, frames: 156, crop: [1030, 40, 1120, 840], size: [1120, 840], levels: MEET, frost: { sigma: 28, sat: 0.65 } },
   "r3-support": { in: 3.6, frames: 24, crop: [1000, 0, 920, 690], size: [916, 687], levels: { black: 0.06, white: 0.74, gamma: 1.25, sat: 1.35 } },
@@ -98,7 +108,7 @@ for (const key of only) {
   if (!existsSync(file)) throw new Error(`${key}: download ${entry.file} into video/footage/masters/ first (page in footage.json)`);
   const out = join(VIDEO, "clips", key);
   rmSync(out, { recursive: true, force: true });
-  // levels and frost are left out of the job when unset (JSON.stringify drops undefined)
+  // levels, frost and erase are left out of the job when unset (JSON.stringify drops undefined)
   const job = { file, out, in: c.in, step: c.step ?? 1, crop: c.crop ?? HD, size: c.size, frames: c.frames, screens: c.screens ?? 0, green: c.green ?? 40, levels: c.levels, frost: c.frost, erase: c.erase };
   writeFileSync(join(tmp, "job.json"), JSON.stringify(job));
   // -I: isolated mode, so nothing near the footage or in the environment can change what Python imports

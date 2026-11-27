@@ -14,6 +14,11 @@ o = clip(L + sat * (o - L), 0, 1); its JPEGs are written at quality 94. A job wi
 `levels`, no resize) is a blurred copy of the crop: the crop grown by 3 sigma on every side (within the frame) is
 graded, blurred with a gaussian of `sigma` source px, cut back to the crop, and its saturation multiplied by `sat`.
 
+Erase: `erase` lists polygons in source px as they are on the clip's first frame. They follow the page (a homography
+tracked from the picture around them), and on each full-resolution source frame, before the crop, the ink inside
+each one is painted out (see erase_in). Each polygon is judged against its own median, so a long strip under a
+lighting gradient is given as several short polygons.
+
 Screen tracking: the screen is the largest region of strong green (G well above R and B). Its outline is
 reduced to four sides, and each side is refitted as a straight line through the outline points that lie close
 to it, so a finger crossing an edge does not bend the side. Corners are where the sides meet, smoothed over
