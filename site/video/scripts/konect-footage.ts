@@ -83,15 +83,15 @@ const CLIPS: Record<string, Clip> = {
     frames: 40,
     crop: [320, 0, 2480, 2160],
     size: [1302, 1134],
-    levels: { black: 0.025, white: 0.92, gamma: 1.0, sat: 1.0 },
+    levels: { black: 0.03, white: 0.92, gamma: 1.0, sat: 0.8 },
     erase: [...strip([947.9, 1385.3], [1737.4, 755.4], 22, 80), [[1731.3, 739.8], [1875.9, 624.4], [1907.1, 663.5], [1762.5, 778.9]]],
   },
   "r3-meet": { in: 7.8745, frames: 156, crop: [1030, 0, 2080, 1140], size: [2080, 1140], levels: MEET }, // n236-n391, 1:1 at 29.97 fps
   "r3-frost": { in: 7.8745, frames: 156, crop: [1030, 40, 1120, 840], size: [1120, 840], levels: MEET, frost: { sigma: 28, sat: 0.65 } },
-  "r3-support": { in: 3.6, frames: 24, crop: [1000, 0, 920, 690], size: [916, 687], levels: { black: 0.06, white: 0.74, gamma: 1.25, sat: 1.35 } },
-  "r3-hr": { in: 6.215, frames: 24, crop: [180, 100, 1100, 825], size: [916, 687], levels: { black: 0.078, white: 0.664, gamma: 1.04, sat: 1.0 } },
-  "r3-finance": { in: 4.004, frames: 24, crop: [1700, 300, 1760, 1320], size: [916, 687], levels: { black: 0.09, white: 0.96, gamma: 0.86, sat: 1.15 } },
-  "r3-ops": { in: 6.006, frames: 24, crop: [0, 520, 1080, 810], size: [916, 687], levels: { black: 0.15, white: 0.68, gamma: 1.06, sat: 0.85 } },
+  "r3-support": { in: 3.6, frames: 24, crop: [1000, 0, 920, 690], size: [916, 687], levels: { black: 0.05, white: 0.78, gamma: 1.29, sat: 1.25 } },
+  "r3-hr": { in: 6.215, frames: 24, crop: [180, 100, 1100, 825], size: [916, 687], levels: { black: 0.088, white: 0.664, gamma: 1.04, sat: 0.6 } },
+  "r3-finance": { in: 4.004, frames: 24, crop: [1700, 300, 1760, 1320], size: [916, 687], levels: { black: 0.11, white: 0.96, gamma: 0.78, sat: 0.65 } },
+  "r3-ops": { in: 6.006, frames: 24, crop: [0, 520, 1080, 810], size: [916, 687], levels: { black: 0.19, white: 0.64, gamma: 1.06, sat: 0.45 } },
 };
 
 const args = process.argv.slice(2);
@@ -116,7 +116,8 @@ for (const key of only) {
   if (r.status !== 0) throw new Error(`${key}: ${r.stderr.slice(-1200)}`);
   const report = JSON.parse(r.stdout.trim().split("\n").pop()!);
   manifest[key] = { frames: c.frames, fps: 30, size: c.size, screens: c.screens ?? 0 };
-  console.log(`${key}: ${c.frames} frames ${c.size.join("x")}${report.screens ? `, screen track ${JSON.stringify(report.screens)}` : ""}`);
+  const erased = report.erase ? `, erase ${report.erase.polygons} polygons (page followed by ${report.erase.tracked} points, >= ${report.erase.fewestInliers} inliers)` : "";
+  console.log(`${key}: ${c.frames} frames ${c.size.join("x")}${report.screens ? `, screen track ${JSON.stringify(report.screens)}` : ""}${erased}`);
 }
 rmSync(tmp, { recursive: true, force: true });
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 1));
