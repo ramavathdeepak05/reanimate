@@ -109,6 +109,38 @@ export function label(parent, text, { x = M, y = 1080 - 96 - 40, color = C.paper
   return e;
 }
 
+/**
+ * A word list (the reference's device): items stacked at (x, y), the active one bright with a dot beside it,
+ * the rest grey. set(i, t) makes item i active; the dot snaps to it in 5 frames; colours switch on the frame.
+ */
+export function wordList(parent, items, { x = M, y = 0, size = 44, lead = 1.3, weight = 400, on = C.paper, off = "#5e5e5b", dot = "#ffe14d", font = "Space Grotesk" } = {}) {
+  const e = box(parent, "k-list", x, y);
+  const step = size * lead;
+  const rows = items.map((s, i) => {
+    const r = box(e, "k-list-item", 0, i * step, null, null, s);
+    Object.assign(r.style, { font: `${weight} ${size}px/1 "${font}", sans-serif`, color: off, letterSpacing: "-0.02em", whiteSpace: "nowrap" });
+    return r;
+  });
+  const d = box(e, "k-list-dot", -size * 0.62, 0, size * 0.26, size * 0.26);
+  Object.assign(d.style, { borderRadius: "50%", background: dot });
+  let cur = -1;
+  return {
+    el: e,
+    rows,
+    step,
+    /** active item i (a float moves the dot between items); `from` is where the dot was, `at` when it left */
+    set(i, t = 0, from = i, at = 0) {
+      const k = Math.round(i);
+      if (k !== cur) {
+        rows.forEach((r, j) => setStyle(r, "color", j === k ? on : off));
+        cur = k;
+      }
+      const p = snapEase(prog(t, at, at + 5 * F));
+      put(d, { y: lerp(from, i, p) * step + size * 0.37 });
+    },
+  };
+}
+
 /** A drawn arrow from (x1, y1) to (x2, y2): a stroke with a chevron head. draw(p) draws it in, 0 to 1. */
 export function arrow(parent, x1, y1, x2, y2, { stroke = 14, color = C.ink, head = 0.9 } = {}) {
   const L = Math.hypot(x2 - x1, y2 - y1);

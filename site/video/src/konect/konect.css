@@ -39,7 +39,7 @@ html[data-render] body:has(#stage.k) { background: #0a0a0a; }
 .k-flap-blur { position: absolute; pointer-events: none; }
 
 /* ---------- beats 1-2: the product (icon, badge, skin), its price stickers, the plain chat beneath ---------- */
-.k-panel, .k-world, .k-price { position: absolute; }
+.k-panel, .k-world, .k-price, .k-list, .k-list-item, .k-list-dot { position: absolute; }
 .k-panel { overflow: hidden; }
 .k-icon { position: absolute; display: grid; place-items: center; border-radius: 27%; background: #fff; }
 .k-icon svg { display: block; }
