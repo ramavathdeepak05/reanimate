@@ -21,7 +21,9 @@ const LOG: { clips: { key: string; file: string }[] } = JSON.parse(readFileSync(
 // crop: [x, y, w, h] in source pixels; size: output size (never larger than the crop); screens: green screens to track.
 // levels: grade by input black/white, gamma and saturation instead of the automatic grade (see konect-plate.py);
 // frost: a blurred copy of the crop (gaussian sigma in source px, then saturation times sat), shown at its own size.
+// erase: polygons in source px, as they are on the clip's first frame (they follow the page), whose ink is painted out.
 type Levels = { black: number; white: number; gamma: number; sat: number };
+type Point = [number, number];
 type Clip = {
   in: number;
   frames: number;
@@ -32,7 +34,20 @@ type Clip = {
   green?: number;
   levels?: Levels;
   frost?: { sigma: number; sat: number };
+  erase?: Point[][];
 };
+// The strip of half-width hw along a -> b, as pieces about `piece` px long that overlap by 8 px: each piece is erased
+// against its own paper level, so light falling off along the strip is not taken for ink.
+function strip(a: Point, b: Point, hw: number, piece: number): Point[][] {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [ux, uy] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+  const m = Math.ceil(len / piece);
+  const at = (t: number, s: number): Point => [+(a[0] + ux * t - uy * s).toFixed(1), +(a[1] + uy * t + ux * s).toFixed(1)];
+  return Array.from({ length: m }, (_, i) => {
+    const t0 = (i * len) / m - 4, t1 = ((i + 1) * len) / m + 4;
+    return [at(t0, -hw), at(t1, -hw), at(t1, hw), at(t0, hw)];
+  });
+}
 const HD: [number, number, number, number] = [0, 0, 1920, 1080];
 // the meeting table (mixkit 4809) and its frosted copy behind the glass and the sheet share one grade
 const MEET: Levels = { black: 0.1, white: 0.95, gamma: 0.95, sat: 1.3 };
@@ -84,7 +99,7 @@ for (const key of only) {
   const out = join(VIDEO, "clips", key);
   rmSync(out, { recursive: true, force: true });
   // levels and frost are left out of the job when unset (JSON.stringify drops undefined)
-  const job = { file, out, in: c.in, step: c.step ?? 1, crop: c.crop ?? HD, size: c.size, frames: c.frames, screens: c.screens ?? 0, green: c.green ?? 40, levels: c.levels, frost: c.frost };
+  const job = { file, out, in: c.in, step: c.step ?? 1, crop: c.crop ?? HD, size: c.size, frames: c.frames, screens: c.screens ?? 0, green: c.green ?? 40, levels: c.levels, frost: c.frost, erase: c.erase };
   writeFileSync(join(tmp, "job.json"), JSON.stringify(job));
   // -I: isolated mode, so nothing near the footage or in the environment can change what Python imports
   const r = spawnSync(PYTHON, ["-I", join(VIDEO, "scripts", "konect-plate.py"), join(tmp, "job.json")], { encoding: "utf8" });

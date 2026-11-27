@@ -37,6 +37,7 @@ n = job["frames"]
 screens = job.get("screens", 0)
 levels = job.get("levels")
 frost = job.get("frost")
+erase = [np.array(p, np.float32) for p in job.get("erase", [])]
 if frost and (not levels or screens or (cw, ch) != (W, H)):
     raise SystemExit(f"{src}: frost needs levels, no screens and size equal to the crop")
 os.makedirs(f"{out}/f", exist_ok=True)
@@ -98,6 +99,49 @@ def frosted(f):
     r = cv2.GaussianBlur(level(f[gy0:gy1, gx0:gx1]), (0, 0), s, borderType=cv2.BORDER_REFLECT_101)
     r = r[y0 - gy0 : y0 - gy0 + ch, x0 - gx0 : x0 - gx0 + cw]
     return to8(saturate(r, frost["sat"]))
+
+
+class Follow:
+    """Follows the page under the erase polygons from the first frame: corners within 160 px of them are tracked
+    frame to frame (pyramidal Lucas-Kanade, kept while the backward track returns within 0.5 px), and a homography
+    fitted to them (RANSAC, 2 px) maps the first frame onto the current one."""
+
+    def __init__(self, gray):
+        near = np.full(gray.shape, 255, np.uint8)
+        for p in erase:
+            cv2.fillPoly(near, [np.round(p).astype(np.int32)], 0)
+        near = (cv2.distanceTransform(near, cv2.DIST_L2, 5) < 160).astype(np.uint8) * 255
+        self.p0 = cv2.goodFeaturesToTrack(gray, 800, 0.01, 10, mask=near).reshape(-1, 2)
+        self.cur, self.prev, self.alive = self.p0.copy(), gray, np.ones(len(self.p0), bool)
+        self.fewest = len(self.p0)
+
+    def __call__(self, gray):
+        lk = dict(winSize=(31, 31), maxLevel=4)
+        nxt, st, _ = cv2.calcOpticalFlowPyrLK(self.prev, gray, self.cur.reshape(-1, 1, 2), None, **lk)
+        back, st2, _ = cv2.calcOpticalFlowPyrLK(gray, self.prev, nxt, None, **lk)
+        nxt = nxt.reshape(-1, 2)
+        self.alive &= (st.ravel() == 1) & (st2.ravel() == 1) & (np.linalg.norm(back.reshape(-1, 2) - self.cur, axis=1) < 0.5)
+        self.cur, self.prev = nxt, gray
+        if self.alive.sum() < 12:
+            raise SystemExit(f"{src}: lost the page under the erase polygons")
+        h, inliers = cv2.findHomography(self.p0[self.alive], self.cur[self.alive], cv2.RANSAC, 2.0)
+        self.fewest = min(self.fewest, int(inliers.sum()))
+        return h
+
+
+def erase_in(f, q):
+    """Paints out the ink inside polygon q (source px) of frame f, in place: pixels more than 15 levels below the
+    polygon's paper level (its median Rec.709 luma), grown by 3 px, are filled from the paper around them (Telea).
+    At 20 levels the soft edges of defocused print were left as grey dots up to 18 levels deep."""
+    ax, ay = np.maximum(np.floor(q.min(axis=0)).astype(int) - 12, 0)
+    bx, by = np.minimum(np.ceil(q.max(axis=0)).astype(int) + 12, [f.shape[1], f.shape[0]])
+    sub = f[ay:by, ax:bx]
+    inside = np.zeros(sub.shape[:2], np.uint8)
+    cv2.fillPoly(inside, [np.round(q - [ax, ay]).astype(np.int32)], 255)
+    L = sub.astype(np.float32) @ np.float32([0.0722, 0.7152, 0.2126])
+    ink = ((L < np.median(L[inside > 0]) - 15) & (inside > 0)).astype(np.uint8) * 255
+    ink = cv2.dilate(ink, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))) & inside
+    f[ay:by, ax:bx] = cv2.inpaint(sub, ink, 5, cv2.INPAINT_TELEA)
 
 
 def order(pts):
@@ -187,7 +231,16 @@ alpha_dir = f"{out}/a"
 if screens:
     os.makedirs(alpha_dir, exist_ok=True)
 greens = []
+follow = None
 for k, f in enumerate(frames()):
+    if erase:
+        gray = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
+        if follow is None:
+            follow, h = Follow(gray), np.eye(3)
+        else:
+            h = follow(gray)
+        for p in erase:
+            erase_in(f, cv2.perspectiveTransform(p.reshape(-1, 1, 2), h).reshape(-1, 2))
     if frost:
         cv2.imwrite(f"{out}/f/{k + 1:04d}.jpg", frosted(f), [cv2.IMWRITE_JPEG_QUALITY, 94])
         continue
@@ -250,6 +303,8 @@ for k, f in enumerate(frames()):
     cv2.imwrite(f"{out}/f/{k + 1:04d}.jpg", g, [cv2.IMWRITE_JPEG_QUALITY, quality])
 
 report = {"frames": n, "size": [W, H], "sourceFps": fps}
+if erase:
+    report["erase"] = {"polygons": len(erase), "tracked": len(follow.p0), "fewestInliers": follow.fewest}
 if screens:
     sm, stats = [], []
     for s in range(screens):
