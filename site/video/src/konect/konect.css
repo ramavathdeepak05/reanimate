@@ -68,7 +68,7 @@ html[data-render] body:has(#stage.k) { background: #0b0d0e; }
 .k-invoice-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 44px; }
 .k-invoice-total span { font-size: 26px; color: #6e7378; }
 .k-invoice-total b { font: 600 76px/1 var(--mono); letter-spacing: -0.04em; }
-.k-seal { position: absolute; right: 44px; bottom: 44px; padding: 16px 26px; border: 7px solid var(--k-alert); border-radius: 14px; font: 700 46px/1 var(--mono); letter-spacing: 0.06em; color: var(--k-alert); mix-blend-mode: multiply; }
+.k-seal { position: absolute; right: 40px; top: 318px; padding: 16px 26px; border: 7px solid var(--k-alert); border-radius: 14px; font: 700 46px/1 var(--mono); letter-spacing: 0.06em; color: var(--k-alert); mix-blend-mode: multiply; }
 
 /* ---------- the dashboard ---------- */
 
