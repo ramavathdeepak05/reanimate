@@ -36,6 +36,39 @@ html[data-render] body:has(#stage.k) { background: #0a0a0a; }
 .k-wrapper-cta span { font-weight: 500; opacity: 0.7; }
 .k-badge { display: flex; align-items: center; gap: 0.45em; padding: 0.6em 1em; border-radius: 99em; background: #ffe14d; color: #111; font: 800 1em/1 Inter, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; box-shadow: 0 0 0 0.32em #fafaf7; white-space: nowrap; }
 .k-flap { pointer-events: none; }
+.k-flap-blur { position: absolute; pointer-events: none; }
+
+/* ---------- beats 1-2: the product (icon, badge, skin), its price stickers, the plain chat beneath ---------- */
+.k-panel, .k-world, .k-price { position: absolute; }
+.k-panel { overflow: hidden; }
+.k-icon { position: absolute; display: grid; place-items: center; border-radius: 27%; background: #fff; }
+.k-icon svg { display: block; }
+.k-brand { position: absolute; color: #fff; white-space: nowrap; }
+.k-brand-name { font: 700 176px/1 "Geist", sans-serif; letter-spacing: -0.055em; }
+.k-brand-tag { font: 500 38px/1.2 Inter, sans-serif; letter-spacing: -0.012em; opacity: 0.86; }
+.k-sticker { left: 0; top: 0; }
+.k-skin { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 28px; box-shadow: inset 0 0 0 6px #fff; font-family: Inter, sans-serif; }
+.k-skin > * { position: absolute; }
+.k-skin-name { display: flex; align-items: center; font: 700 46px/1 "Geist", sans-serif; letter-spacing: -0.05em; white-space: nowrap; }
+.k-skin-tag { font: 500 27px/1.25 Inter, sans-serif; letter-spacing: -0.01em; opacity: 0.9; }
+.k-skin-price { padding: 12px 20px; border-radius: 99px; box-shadow: inset 0 0 0 2.5px currentColor; font: 600 24px/1 Inter, sans-serif; white-space: nowrap; }
+.k-price { display: flex; align-items: center; gap: 36px; padding: 0 56px; box-sizing: border-box; border-radius: 30px; background: #fff; box-shadow: 0 16px 0 rgb(0 0 0 / 0.28); }
+.k-price em { position: absolute; left: 48px; top: 38px; font: 500 40px/1 "JetBrains Mono", monospace; font-style: normal; letter-spacing: 0.14em; opacity: 0.8; }
+.k-price b { font: 700 270px/1 "Geist", sans-serif; letter-spacing: -0.06em; margin-top: 44px; white-space: nowrap; }
+.k-price span { font: 600 46px/1.12 Inter, sans-serif; letter-spacing: -0.015em; color: #0a0a0a; opacity: 0.62; margin-top: 52px; white-space: nowrap; }
+.k-reply span { background: linear-gradient(#ffe14d, #ffe14d) no-repeat 0 0 / 0% 100%; }
+.k-plain { position: absolute; overflow: hidden; border-radius: 28px; background: #fafaf7; color: #0a0a0a; font-family: Inter, sans-serif; }
+.k-plain > * { position: absolute; left: 26px; right: 26px; }
+.k-plain header { top: 30px; display: flex; align-items: center; gap: 9px; padding-bottom: 20px; border-bottom: 3px solid #0a0a0a; }
+.k-plain header .k-sq { width: 15px; height: 15px; border-width: 2.6px; }
+.k-plain header b { margin-left: 8px; font: 500 21px/1 "JetBrains Mono", monospace; letter-spacing: 0.14em; text-transform: uppercase; }
+.k-pmsg:nth-of-type(1) { top: 104px; }
+.k-pmsg:nth-of-type(2) { top: 262px; }
+.k-pmsg:nth-of-type(3) { top: 456px; }
+.k-pmsg em { display: block; font: 500 17px/1 "JetBrains Mono", monospace; font-style: normal; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(10 10 10 / 0.5); }
+.k-pmsg p { margin: 12px 0 0; font: 400 27px/1.3 Inter, sans-serif; letter-spacing: -0.012em; }
+.k-plain footer { top: 880px; display: flex; align-items: center; height: 76px; padding: 0 22px; box-sizing: border-box; box-shadow: inset 0 0 0 2.5px rgb(10 10 10 / 0.18); font: 400 24px/1 Inter, sans-serif; color: rgb(10 10 10 / 0.4); }
+.k-plain footer i { width: 14px; height: 14px; margin-left: auto; background: #0a0a0a; }
 
 /* ---------- the plain chat (and the Konect chat's look) ---------- */
 .k-chat { display: flex; flex-direction: column; gap: 2.4em; padding: 4em 3.6em 3.6em; box-sizing: border-box; overflow: hidden; border: 1em solid #fafaf7; border-radius: 4.8em; background: #fafaf7; color: #0a0a0a; font-family: Inter, sans-serif; }

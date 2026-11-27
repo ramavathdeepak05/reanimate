@@ -139,25 +139,43 @@ export function arrow(parent, x1, y1, x2, y2, { stroke = 14, color = C.ink, head
 /**
  * A die-cut sticker of size w x h whose `corner` ([x, y], one of its corners) can be pulled to a grip point.
  * The fold is the perpendicular bisector of corner and grip; the part on the corner's side is reflected over it
- * and shown as the sticker's back (flat liner colour, a hard darker strip along the fold, a hard offset shadow).
- * `face` is the element being peeled; the caller puts whatever is underneath beneath it.
+ * and shown as the sticker's back: liner colour shaded like a curl (dark in the bend, a bright rim where the
+ * bend catches the light, darkening toward the tip), a soft shadow cast under it, and a shadow on whatever is
+ * uncovered near the fold. `face` is the element being peeled; the caller puts what is underneath beneath it.
+ * The flap layers go into `layer` (default: the face's parent) at [x, y], so a flap can pass over neighbours.
  */
-export function peeler(face, w, h, { back = C.liner, shade = "#d8d4ca", shadow = "rgb(0 0 0 / 0.28)", offset = [-14, 16] } = {}) {
-  const wrap = face.parentElement;
-  const shadowEl = el("div", "k-flap", wrap);
-  const backEl = el("div", "k-flap", wrap);
-  const shadeEl = el("div", "k-flap", wrap);
-  for (const e of [shadowEl, backEl, shadeEl]) {
-    e.style.left = `${face.offsetLeft}px`;
-    e.style.top = `${face.offsetTop}px`;
-    e.style.width = `${w}px`;
-    e.style.height = `${h}px`;
-  }
-  backEl.style.background = back;
-  shadeEl.style.background = shade;
-  shadowEl.style.background = shadow;
+export function peeler(face, w, h, { layer, x = face.offsetLeft, y = face.offsetTop, back = C.liner, cast = 0.34, blur = 9 } = {}) {
+  const host = layer ?? face.parentElement;
+  // every layer spans a large box around the sticker: a flap can reach well outside it
+  const P = 2.2; // margin, in sticker sizes
+  const BX = -P * w, BY = -P * h, BW = (1 + 2 * P) * w, BH = (1 + 2 * P) * h;
+  const mk = (parent, cls) => {
+    const e = el("div", cls, parent);
+    Object.assign(e.style, { left: `${x + BX}px`, top: `${y + BY}px`, width: `${BW}px`, height: `${BH}px` });
+    return e;
+  };
+  const contactEl = mk(host, "k-flap");
+  const blurWrap = el("div", "k-flap-blur", host);
+  Object.assign(blurWrap.style, { left: "0px", top: "0px", filter: `blur(${blur}px)` });
+  const castEl = mk(blurWrap, "k-flap");
+  castEl.style.background = `rgb(0 0 0 / ${cast})`;
+  const backEl = mk(host, "k-flap");
+  const all = [contactEl, castEl, backEl];
   const RECT = [[0, 0], [w, 0], [w, h], [0, h]];
-  const poly = (pts, dx = 0, dy = 0) => (pts.length > 2 ? `polygon(${pts.map((p) => `${(p[0] + dx).toFixed(2)}px ${(p[1] + dy).toFixed(2)}px`).join(",")})` : "polygon(0 0,0 0,0 0)");
+  const poly = (pts, dx = 0, dy = 0) => (pts.length > 2 ? `polygon(${pts.map((p) => `${(p[0] - BX + dx).toFixed(2)}px ${(p[1] - BY + dy).toFixed(2)}px`).join(",")})` : "polygon(0 0,0 0,0 0)");
+  // a linear gradient along unit direction n whose stops are given in px of distance from the line through m
+  const grad = (n, m, stops) => {
+    const ang = (Math.atan2(n[0], -n[1]) * 180) / Math.PI;
+    const a = (ang * Math.PI) / 180;
+    const L = Math.abs(BW * Math.sin(a)) + Math.abs(BH * Math.cos(a));
+    const c = [BX + BW / 2, BY + BH / 2];
+    const s0 = (m[0] - c[0]) * n[0] + (m[1] - c[1]) * n[1] + L / 2;
+    return `linear-gradient(${ang.toFixed(3)}deg, ${stops.map(([col, d]) => `${col} ${(s0 + d).toFixed(2)}px`).join(", ")})`;
+  };
+  const mixc = (hex, k) => {
+    const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    return `rgb(${v.map((c) => Math.round(Math.min(255, c * k))).join(" ")})`;
+  };
   const cut = (pts, m, n, keep) => {
     const side = (p) => ((p[0] - m[0]) * n[0] + (p[1] - m[1]) * n[1]) * keep;
     const out = [];
@@ -172,31 +190,35 @@ export function peeler(face, w, h, { back = C.liner, shade = "#d8d4ca", shadow =
     });
     return out;
   };
+  const local = (pts) => (pts.length > 2 ? `polygon(${pts.map((p) => `${p[0].toFixed(2)}px ${p[1].toFixed(2)}px`).join(",")})` : "polygon(0 0,0 0,0 0)");
   /** corner: the corner being pulled; grip: where it is now (both in sticker px). Returns nothing. */
   return function set(corner, grip) {
     const dx = grip[0] - corner[0], dy = grip[1] - corner[1];
     const d = Math.hypot(dx, dy);
     if (d < 0.5) {
       setStyle(face, "clip-path", "none");
-      for (const e of [shadowEl, backEl, shadeEl]) setStyle(e, "visibility", "hidden");
+      for (const e of all) setStyle(e, "visibility", "hidden");
       return;
     }
     const n = [dx / d, dy / d]; // from the corner toward the grip
     const m = [(corner[0] + grip[0]) / 2, (corner[1] + grip[1]) / 2]; // on the fold
     // what stays: the part away from the corner
-    const stays = cut(RECT, m, n, 1);
-    setStyle(face, "clip-path", poly(stays));
-    // the lifted part, reflected over the fold, clipped to... nothing: it may leave the sticker's box
-    const lifted = cut(RECT, m, n, -1).map((p) => {
+    setStyle(face, "clip-path", local(cut(RECT, m, n, 1)));
+    // what is uncovered, and the lifted part (the same, reflected over the fold; it may leave the sticker's box)
+    const uncovered = cut(RECT, m, n, -1);
+    const lifted = uncovered.map((p) => {
       const s = (p[0] - m[0]) * n[0] + (p[1] - m[1]) * n[1];
       return [p[0] - 2 * s * n[0], p[1] - 2 * s * n[1]];
     });
-    // the strip along the fold: the part of the back within 6% of the pull distance from the fold
-    const band = cut(lifted, [m[0] + n[0] * Math.min(26, d * 0.12), m[1] + n[1] * Math.min(26, d * 0.12)], n, -1);
-    for (const e of [shadowEl, backEl, shadeEl]) setStyle(e, "visibility", lifted.length > 2 ? "visible" : "hidden");
+    const vis = lifted.length > 2 ? "visible" : "hidden";
+    for (const e of all) setStyle(e, "visibility", vis);
+    if (vis === "hidden") return;
+    const D = d / 2; // how far the tip of the flap is from the fold
     setStyle(backEl, "clip-path", poly(lifted));
-    setStyle(shadeEl, "clip-path", poly(band));
-    setStyle(shadowEl, "clip-path", poly(lifted, offset[0], offset[1]));
+    setStyle(backEl, "background", grad(n, m, [[mixc(back, 0.72), 0], [mixc(back, 1.04), Math.min(9, D * 0.1)], [back, Math.min(70, D * 0.32)], [mixc(back, 0.9), D]]));
+    setStyle(castEl, "clip-path", poly(lifted, n[0] * 8 + 3, n[1] * 8 + 9));
+    setStyle(contactEl, "clip-path", poly(uncovered));
+    setStyle(contactEl, "background", grad(n, m, [["rgb(0 0 0 / 0)", -Math.min(80, D * 0.7)], ["rgb(0 0 0 / 0.36)", 0]]));
   };
 }
 
@@ -210,7 +232,10 @@ export async function loadClips(path) {
   const manifest = await (await fetch(path)).json();
   for (const [s, c] of Object.entries(manifest)) {
     SIZES[s] = c.size;
-    if (c.screens) tracks[s] = await (await fetch(`clips/${s}/track.json`)).json();
+    if (!c.screens) continue;
+    const r = await fetch(`clips/${s}/track.json`);
+    if (r.ok) tracks[s] = await r.json();
+    else console.warn(`clips/${s}/track.json is missing: run konect-footage.ts --only ${s}`);
   }
 }
 

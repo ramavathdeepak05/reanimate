@@ -15,6 +15,61 @@ export const WRAPPERS = [
 
 const STAR = `<svg viewBox="0 0 20 20" width="1em" height="1em"><path d="M10 0l2.6 7.4L20 10l-7.4 2.6L10 20l-2.6-7.4L0 10l7.4-2.6z" fill="currentColor"/></svg>`;
 
+/** A product's app icon: a white rounded square with the sparkle in the product's colour. */
+export function icon(parent, p, { x = 0, y = 0, size = 96 } = {}) {
+  const e = box(parent, "k-icon", x, y, size, size, STAR);
+  e.style.color = p.hue === "#ffcf33" ? "#1d1600" : p.hue;
+  e.style.fontSize = `${size * 0.54}px`;
+  return e;
+}
+
+/** The "AI-powered" sticker: yellow, die-cut white edge. font: its type size in px. */
+export function badge(parent, { x = 0, y = 0, font = 40 } = {}) {
+  const e = box(parent, "k-badge", x, y, null, null, `${STAR}<span>AI-powered</span>`);
+  e.style.fontSize = `${font}px`;
+  return e;
+}
+
+// A product band: the wrapper product as a tall die-cut sticker, 368 x 1000 (scale its parent to show it larger).
+// Its face is the product's skin: a moving picture, the icon and name, a tagline, a price; the badge sits on top.
+export const BAND = { w: 368, h: 1000 };
+/** The row of five bands in beat 2 (and the end of beat 1): it fills the width exactly. */
+export const ROW = { gap: 20, y: 330 };
+export const slotX = (i) => i * (BAND.w + ROW.gap); // 0, 388, 776, 1164, 1552
+export function skin(parent, p, { x = 0, y = 0, sizes, start = 0, offset = 0 } = {}) {
+  const { w, h } = BAND;
+  const root = box(parent, "k-sticker", x, y, w, h);
+  const face = box(root, "k-skin", 0, 0, w, h);
+  face.style.background = p.hue;
+  face.style.color = p.ink;
+  icon(face, p, { x: 24, y: 24, size: 60 });
+  box(face, "k-skin-name", 98, 24, null, 60, p.name);
+  const pic = tile(face, p.clip, { x: 20, y: 106, w: 328, h: 456, radius: 16, size: sizes[p.clip], start, offset, loop: true });
+  box(face, "k-skin-price", 20, 586, null, null, `${p.price} / seat / mo`);
+  const b = badge(root, { x: 176, y: 112, font: 22 });
+  b.style.transform = "rotate(-8deg)";
+  return { el: root, face, badge: b, pic, w, h };
+}
+
+/** The plain chat under every skin: the same AI model, no logo. 368 x 1000 like the bands. */
+export function plain(parent, { x = 0, y = 0 } = {}) {
+  const root = box(parent, "k-plain", x, y, BAND.w, BAND.h);
+  root.innerHTML = `
+    <header><i class="k-sq on"></i><i class="k-sq"></i><i class="k-sq"></i><b>AI model</b></header>
+    <div class="k-pmsg"><em>You</em><p>Draft a follow-up to the client about the late invoice.</p></div>
+    <div class="k-pmsg"><em>AI model</em><p class="k-reply"><span>Here’s a draft you can send: “Hi Dana, a quick note on invoice 0398…”</span></p></div>
+    <div class="k-pmsg"><em>You</em><p>Shorter, please.</p></div>
+    <footer><span>Message</span><i></i></footer>`;
+  return root;
+}
+
+/** A price sticker for the monthly charge: white, the price in the product's colour, a month in the corner. */
+export function priceSticker(parent, p, month, { x = 0, y = 0 } = {}) {
+  const e = box(parent, "k-price", x, y, 860, 380, `<em>${month}</em><b>${p.price}</b><span>per seat<br>per month</span>`);
+  e.style.color = p.hue;
+  return e;
+}
+
 /**
  * A wrapper product as a die-cut sticker, w x h. Returns {el, face, badge, pic}: `face` is what peels,
  * `badge` the "AI-powered" sticker on top of it, `pic` the footage tile in its picture window.
