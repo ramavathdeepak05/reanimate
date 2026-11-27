@@ -50,3 +50,6 @@ next-env.d.ts
 # demo video: recorded clips and renders (video/scripts/clips.ts, render.ts)
 /video/clips/
 /video/out/
+
+# Konect ad: stock footage as downloaded (its licences forbid re-uploading it)
+/video/footage/
