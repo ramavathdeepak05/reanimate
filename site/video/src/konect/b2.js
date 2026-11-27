@@ -34,7 +34,9 @@ export function init(root) {
 
 export function render(t) {
   // the row creeps closer the whole time
-  put(row, { s: zoom(1, 1.035, prog(t, from, H2)) });
+  // a cut in on the first peel, then a pull back to the framing b3 picks up at H2
+  const cutIn = t < PEELS[0] ? 1 : zoom(1.22, 1, inOut(prog(t, PEELS[0], 9.0)));
+  put(row, { s: zoom(1, 1.035, prog(t, from, H2)) * cutIn });
   stickers.forEach((s, k) => {
     if (!s) return;
     s.pic.frame(t);

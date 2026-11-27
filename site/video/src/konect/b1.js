@@ -55,11 +55,14 @@ export function render(t) {
   if (!onPlate) {
     macroPic.frame(t);
     // camera: holds close on the corner, then pulls back as the product peels (exponential, even-looking)
-    const pull = inOut(prog(t, H1 + 0.1, 5.45));
-    const s = zoom(1, 0.34, pull);
+    // close on the corner until the peel starts; at H1 a cut to a medium framing, which then keeps pulling
+    // back (exponential, so the zoom looks even) until the whole sticker is in view
+    const pull = t < H1 ? 0 : inOut(prog(t, H1, 5.45));
+    const s = t < H1 ? 1 : zoom(0.6, 0.34, pull);
     // the world point the camera holds (the product's top-right corner, then its middle) and where on screen
-    const fw = [lerp(MAC.x + MAC.w, MAC.x + MAC.w / 2, pull), lerp(MAC.y, MAC.y + MAC.h / 2, pull)];
-    const sa = [lerp(1010, 960, pull), lerp(150, 600, pull)];
+    const fw = t < H1 ? [MAC.x + MAC.w, MAC.y] : [lerp(MAC.x + MAC.w * 0.7, MAC.x + MAC.w / 2, pull), lerp(MAC.y + MAC.h * 0.32, MAC.y + MAC.h / 2, pull)];
+    // held left of x 1030 while the line beside it is still up, so the two never overlap
+    const sa = t < H1 ? [1010, 150] : [lerp(760, 960, pull), lerp(420, 600, pull)];
     put(world, { x: sa[0] - fw[0] * s, y: sa[1] - fw[1] * s, s });
 
     // the AI-POWERED badge pops off on the touch: lifts, turns, flies out of frame
@@ -79,8 +82,8 @@ export function render(t) {
 
   // ---- type ----
   rise(check, t, [at(1, "Check"), at(1, "what's") - 2 * F, at(1, "inside.") - 2 * F]);
-  // "Check what's inside." leaves by splitting apart as the peel takes over
-  put(check.el, { o: t < 4.6 ? 1 : 0, x: -(Math.max(0, t - 4.25) ** 2) * 900 });
+  // "Check what’s inside." slides away to the right, off frame, as the peel takes over
+  put(check.el, { o: t < 4.6 ? 1 : 0, x: Math.max(0, t - 4.25) ** 2 * 900 });
   rise(same, t, [at(2, "same"), 99]);
   put(same.el, { o: t >= at(2, "same") - 0.1 ? 1 : 0 });
 }

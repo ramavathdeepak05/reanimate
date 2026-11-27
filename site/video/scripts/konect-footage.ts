@@ -30,13 +30,13 @@ const CLIPS: Record<string, Clip> = {
   ops: { in: 5.2, frames: 180, size: [960, 540] },
   bills: { in: 1.0, frames: 180, crop: [240, 0, 1440, 1080], size: [960, 720] },
   couple: { in: 0.3, frames: 90, size: [960, 540], screens: 2 },
-  studio: { in: 2.0, frames: 90, size: [960, 540] },
+  studio: { in: 19.0, frames: 90, crop: [240, 100, 1280, 720], size: [960, 540] }, // seated at her desk at night, from behind
   stretch: { in: 0.0, frames: 75, size: [1920, 1080], screens: 1 },
   laptops: { in: 0.5, frames: 90, size: [960, 540] },
   mouse: { in: 2.0, frames: 60, step: 2, size: [960, 540] },
   "open-office": { in: 2.0, frames: 90, size: [960, 540] },
   "busy-office": { in: 1.0, frames: 90, size: [960, 540] },
-  "laptop-plate": { in: 8.0, frames: 206, size: [1200, 675], screens: 1 },
+  "laptop-plate": { in: 8.0, frames: 230, size: [1200, 675], screens: 1 }, // 25.21 to past 32.47 in beat 5
   "phone-hold": { in: 0.0, frames: 174, crop: [1300, 0, 1600, 2160], size: [900, 1215], screens: 1 },
   "phone-thumb": { in: 0.0, frames: 252, size: [1920, 1080], screens: 1 },
   "typing-a": { in: 1.0, frames: 60, size: [960, 540] },
