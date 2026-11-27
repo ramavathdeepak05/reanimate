@@ -182,12 +182,13 @@ export const clipInfo = (slug) => manifest[slug];
 /** Length of a clip in seconds. */
 export const clipLen = (slug) => (manifest[slug].frames - 1) / manifest[slug].fps;
 
-/** URL of the frame of `slug` at `lt` seconds into it (held at the ends, or wrapped with loop). */
-export function frameUrl(slug, lt, { small = false, loop = false } = {}) {
+/** URL of the frame of `slug` at `lt` seconds into it (held at the ends, or wrapped with loop). `layer` picks
+ *  another frame folder of the clip, such as "a" for a keyed foreground saved as WebP with alpha. */
+export function frameUrl(slug, lt, { small = false, loop = false, layer = small ? "t" : "f", ext = layer === "a" ? "webp" : "jpg" } = {}) {
   const c = manifest[slug];
   let i = Math.round(lt * c.fps);
   i = loop ? ((i % c.frames) + c.frames) % c.frames : clamp(i, 0, c.frames - 1);
-  return `clips/${slug}/${small ? "t" : "f"}/${String(i + 1).padStart(4, "0")}.jpg`;
+  return `clips/${slug}/${layer}/${String(i + 1).padStart(4, "0")}.${ext}`;
 }
 
 // Images whose source changed this frame; the renderer waits for them to decode before the screenshot.

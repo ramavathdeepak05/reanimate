@@ -6,9 +6,10 @@ import { FPS, H, W, setManifest, settleImages, show } from "./lib.js";
 /**
  * scenes: modules with `name`, `from`, `to`, `init(root)`, `render(t)` and optionally `shift`, a delay that
  * lets a scene keep its own clock. fonts: font shorthands to load before anything is measured. clips: false
- * for a page that shows no recorded clips.
+ * for a page that shows no recorded clips, or the path of its own clip manifest. fps: the page's frame rate
+ * (default 60).
  */
-export async function start({ scenes, duration, fonts, clips = true }) {
+export async function start({ scenes, duration, fonts, clips = true, fps = FPS }) {
   const roots = new Map();
   const stage = document.getElementById("stage");
 
@@ -23,7 +24,7 @@ export async function start({ scenes, duration, fonts, clips = true }) {
 
   await Promise.all(fonts.map((f) => document.fonts.load(f)));
   await document.fonts.ready;
-  if (clips) setManifest(await (await fetch("clips/manifest.json")).json());
+  if (clips) setManifest(await (await fetch(typeof clips === "string" ? clips : "clips/manifest.json")).json());
   for (const s of scenes) {
     const root = document.createElement("section");
     root.className = `scene scene--${s.name}`;
@@ -33,7 +34,7 @@ export async function start({ scenes, duration, fonts, clips = true }) {
   }
   window.__video = {
     duration,
-    fps: FPS,
+    fps,
     size: [W, H],
     async seek(t) {
       draw(t);
@@ -41,10 +42,10 @@ export async function start({ scenes, duration, fonts, clips = true }) {
     },
   };
   if (document.documentElement.hasAttribute("data-render")) draw(0);
-  else player(stage, draw, duration);
+  else player(stage, draw, duration, fps);
 }
 
-function player(stage, draw, duration) {
+function player(stage, draw, duration, fps) {
   const scrub = document.getElementById("scrub");
   const time = document.getElementById("time");
   const play = document.getElementById("play");
@@ -100,8 +101,8 @@ function player(stage, draw, duration) {
       e.preventDefault();
       toggle();
     }
-    if (e.code === "ArrowRight") seek(t + (e.shiftKey ? 1 : 1 / FPS));
-    if (e.code === "ArrowLeft") seek(t - (e.shiftKey ? 1 : 1 / FPS));
+    if (e.code === "ArrowRight") seek(t + (e.shiftKey ? 1 : 1 / fps));
+    if (e.code === "ArrowLeft") seek(t - (e.shiftKey ? 1 : 1 / fps));
   });
   paint();
 }

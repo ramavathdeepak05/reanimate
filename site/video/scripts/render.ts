@@ -6,6 +6,9 @@
 //   bun video/scripts/render.ts --stills 1.5,12.9     # just those moments, as PNGs in video/out/stills/
 //   bun video/scripts/render.ts --from 12 --to 20     # a section, without the full-length join
 //   bun video/scripts/render.ts --page vercel.html    # another video page: video/out/vercel.mp4
+//   bun video/scripts/render.ts --page konect.html --tag b1 --stills 2,4   # own folder video/out/b1/, own port
+//   bun video/scripts/render.ts --tune film           # x264 tuning for footage-heavy pages (default animation)
+//   bun video/scripts/render.ts --page konect.html --query scenes=b3,b4 --from 9 --to 25   # only some scenes
 //
 // Needs the clips (bun video/scripts/clips.ts), ffmpeg on PATH and Playwright's Chromium.
 import { chromium, type Browser, type CDPSession, type Page } from "playwright";
@@ -22,25 +25,29 @@ const { values: args } = parseArgs({
   options: {
     scale: { type: "string", default: "1" },
     size: { type: "string", default: "1920x1080" },
-    jobs: { type: "string", default: "6" },
+    jobs: { type: "string", default: "3" },
     from: { type: "string" },
     to: { type: "string" },
     stills: { type: "string" },
     out: { type: "string" },
     crf: { type: "string", default: "14" },
-    port: { type: "string", default: "4702" },
+    port: { type: "string" },
+    tag: { type: "string" },
+    query: { type: "string" },
+    tune: { type: "string", default: "animation" },
     page: { type: "string", default: "index.html" },
   },
 });
 
-const OUT = join(SITE, "video", "out");
+// --tag gives a render its own output folder (stills, parts) and port, so two renders can run at once
+const OUT = join(SITE, "video", "out", ...(args.tag ? [args.tag] : []));
 const SCALE = Number(args.scale);
 const [OW, OH] = args.size!.split("x").map(Number);
 mkdirSync(OUT, { recursive: true });
 
-const PORT = Number(args.port);
+const PORT = Number(args.port ?? (args.tag ? 4710 + ([...args.tag].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 80, 0)) : 4702));
 const server = await serve(PORT);
-const url = `http://localhost:${PORT}/video/${args.page}?render`;
+const url = `http://localhost:${PORT}/video/${args.page}?render${args.query ? `&${args.query}` : ""}`;
 const NAME = args.page === "index.html" ? "reanimate-demo" : args.page!.replace(/\.html$/, "");
 const stop = () => (server.closeAllConnections(), server.close());
 
@@ -96,7 +103,7 @@ mkdirSync(parts, { recursive: true });
 const encode = (file: string) => [
   "-v", "error", "-y", "-f", "image2pipe", "-framerate", String(info.fps), "-i", "-",
   "-vf", `scale=${OW}:${OH}:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p`,
-  "-c:v", "libx264", "-preset", "slow", "-crf", args.crf!, "-tune", "animation",
+  "-c:v", "libx264", "-preset", "slow", "-crf", args.crf!, ...(args.tune === "none" ? [] : ["-tune", args.tune!]),
   "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
   file,
 ];
