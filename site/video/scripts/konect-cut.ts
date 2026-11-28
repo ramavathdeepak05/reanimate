@@ -29,7 +29,7 @@ for (const [o0, o1, a, b, x] of spans) console.log(`  [${a}, ${b})${x > 1 ? ` x$
 const ANCHORS: [number, string, "beat" | "half"][] = [
   [37, "b1 cut to the table", "half"], [71, "b1 the violet panel", "half"], [148, "b2 cut to the colour field", "beat"], [225, "b2 cut back to the table", "beat"],
   [277, "b3 the card turns (H2)", "beat"], [620, "b4 cut to black", "beat"], [757, "b4 the yank (H4)", "half"], [774, "b5 the Konect card slaps", "half"],
-  [895, "b5 cut to paper", "beat"], [1082, "b6 entered on the composer", "beat"], [1211, "b6 cut inside the tile", "half"], [1305, "b7 the pile (H6)", "beat"],
+  [895, "b5 cut to paper", "beat"], [1048, "b6 entered on the typed request", "half"], [1211, "b6 cut inside the tile", "half"], [1305, "b7 the pile (H6)", "beat"],
   [1460, "b7 the line turns green", "half"], [1477, "b7 cut to paper", "beat"], [1580, "b8 the lanes (H7)", "beat"], [1650, "b8 cut to '5'", "beat"],
   [1785, "b9 orange (H8)", "beat"], [1854, "b9 the dog-ear: the music's final hit", "beat"], [1869, "b9 the logo", "half"],
 ];

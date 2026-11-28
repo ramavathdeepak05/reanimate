@@ -32,15 +32,15 @@ Same AI, seedha aapke
 systems se connected.
 
 9
-00:00:20,788 --> 00:00:22,308
+00:00:21,004 --> 00:00:22,452
 Yeh managed service hai.
 
 10
-00:00:22,328 --> 00:00:24,169
+00:00:22,472 --> 00:00:24,227
 Hum build aur run karte hain.
 
 11
-00:00:24,189 --> 00:00:27,185
+00:00:24,247 --> 00:00:27,102
 Team type karti hai,
 and approves what matters.
 
@@ -62,9 +62,9 @@ five batches per person se fourteen,
 with ninety percent fewer errors.
 
 16
-00:00:39,734 --> 00:00:41,863
+00:00:39,617 --> 00:00:41,746
 Stop paying for wrappers.
 
 17
-00:00:41,883 --> 00:00:43,411
+00:00:41,766 --> 00:00:43,294
 Konect, by QUAICU.

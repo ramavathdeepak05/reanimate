@@ -23,18 +23,22 @@ export const CUTS = {
     // b4: only the black hold: "Nobody" lands, the cursor's wiggle is skipped, its travel and the waits at 2x,
     // "shows you what's underneath.", the dog-ear and the yank
     [620, 630], [647, 692, 2], [692, 709], [709, 736, 2], [736, 763],
-    // b5: the windows and the Konect card; the four folds at 2x; "All of this -> one chat."
-    [763, 826], [826, 895, 2], [895, 963],
-    // b6: in on the empty composer four frames before the slide; "Managed for you." and the card (part of the
-    // working mark, then the build); the tap and "Approved by you."
-    [1082, 1120], [1138, 1194], [1211, 1305],
-    // b7: the pile and "One price."; "AI included."; the cards close to a line (the shutter itself at 1x, the line
-    // turning green on its own frame); "Nearly 3x the output."; the growth
-    [1305, 1372], [1372, 1391, 3], [1391, 1409], [1430, 1451, 2], [1451, 1460], [1460, 1477, 2], [1477, 1534], [1552, 1580],
+    // b5: the windows and the Konect card; the four folds at 2x; "All of this -> one chat." (out before the card's
+    // own message starts typing: it could not be read in the time left)
+    [763, 826], [826, 895, 2], [895, 937],
+    // b6: in on the film's own cut to the typed request, so the request and its send are seen (the wait at 2x, the
+    // send on its own frame); the slide; "Managed for you." and the card (part of the working mark, then the build);
+    // the tap and "Approved by you."
+    [1048, 1056], [1056, 1071, 2], [1071, 1119], [1138, 1194], [1211, 1305],
+    // b7: the pile and "One price."; "AI included."; the cards close to a line from the first frame of the move (the
+    // shutter itself at 1x, the line turning green on its own frame); "Nearly 3x the output." held long enough to
+    // read; the growth at 2x from its first frame
+    [1305, 1372], [1372, 1391, 3], [1391, 1409], [1429, 1452, 2], [1452, 1460], [1460, 1477, 2], [1477, 1547], [1551, 1580, 2],
     // b8: the lanes at 2x; "5 -> 14", "90% fewer errors", the orange take-over
     [1580, 1581], [1581, 1650, 2], [1650, 1785],
-    // b9: the wait on orange at 3x; "Stop paying for wrappers."; the dog-ear, the yank and the end card
-    [1785, 1801, 3], [1801, 1847], [1854, 1950],
+    // b9: straight to the results line splitting apart; "Stop paying for wrappers." with its full hold; the dog-ear
+    // growing from its first frame, the yank and the end card
+    [1785, 1786], [1803, 1950],
   ],
 };
 

@@ -23,24 +23,24 @@ Per seat.
 And nobody shows you what's underneath.
 
 7
-00:00:15,280 --> 00:00:16,775
+00:00:15,289 --> 00:00:16,784
 Konect has no dashboard.
 
 8
-00:00:16,795 --> 00:00:20,501
+00:00:16,804 --> 00:00:20,509
 Same AI, connected straight to
 the systems you already run.
 
 9
-00:00:20,561 --> 00:00:21,903
+00:00:20,569 --> 00:00:21,911
 It's a managed service.
 
 10
-00:00:21,923 --> 00:00:23,799
+00:00:21,931 --> 00:00:23,807
 We build it and keep it running.
 
 11
-00:00:23,819 --> 00:00:27,235
+00:00:23,827 --> 00:00:27,243
 Your team types what they need,
 and approves what matters.
 
@@ -63,9 +63,9 @@ five batches per person to fourteen,
 with ninety percent fewer errors.
 
 16
-00:00:39,940 --> 00:00:41,865
+00:00:39,728 --> 00:00:41,653
 Stop paying for wrappers.
 
 17
-00:00:41,885 --> 00:00:43,265
+00:00:41,673 --> 00:00:43,053
 Konect, by QUAICU.
