@@ -1,1 +1,24 @@
 /* Beat 6 (builder B): b6-local rules only, every class prefixed .b6-. Shared rules are frozen in konect.css. */
+
+.scene--b6 { isolation: isolate; }
+.b6-panel { background: #008746; }
+.b6-wrap { left: 0; top: 0; }
+
+/* the hero composer (design-b6 §4.1–4.2; round4/mock-b6/mock.html's .composer) */
+.b6-comp { background: #fafaf7; color: #0a0a0a; font-family: Inter, sans-serif; }
+.b6-ph, .b6-txt, .b6-caret, .b6-key, .b6-arrow { position: absolute; }
+.b6-ph { font-weight: 500; line-height: 1.1905; letter-spacing: -0.025em; white-space: nowrap; color: rgb(10 10 10 / 0.5); } /* spec §5: .50 */
+.b6-txt { font: 500 84px/100px Inter, sans-serif; letter-spacing: -0.025em; white-space: normal; }
+.b6-probe { display: inline-block; width: 5px; height: 84px; margin-left: 4px; vertical-align: -12px; }
+.b6-caret { background: #0a0a0a; }
+.b6-key { background: #008746; }
+.b6-arrow { left: 0; top: 0; transform-origin: 0 0; }
+.b6-arrow::before { content: ""; position: absolute; left: 50%; top: 32px; width: 7px; height: 44px; margin-left: -3.5px; background: #fafaf7; }
+.b6-arrow::after { content: ""; position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -8px 0 0 -15px; box-sizing: border-box; border-left: 7px solid #fafaf7; border-top: 7px solid #fafaf7; transform: rotate(45deg); }
+
+/* the pill: "Konect ■ 4 SYSTEMS CONNECTED" (design-b6 §4.1; the mock's .pill) */
+.b6-pill { display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 28px 0 22px; border-radius: 32px; background: #fafaf7; color: #0a0a0a; font: 500 30px/1 Inter, sans-serif; letter-spacing: -0.01em; white-space: nowrap; }
+.b6-pill img { display: block; width: 36px; height: 36px; border-radius: 9px; }
+.b6-pill b { font-weight: 600; }
+.b6-pill i { width: 12px; height: 12px; background: #008746; flex: none; }
+.b6-pill em { font: 500 22px/1 "JetBrains Mono", monospace; font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; color: #00653a; }

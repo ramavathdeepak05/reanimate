@@ -1,2 +1,17 @@
 /* Beat 4 (builder A): b4-local rules only, every class prefixed .b4-. Shared rules are frozen in konect.css. */
 .scene--b4 { z-index: 2; }
+.b4-shot, .b4-clip, .b4-world, .b4-sheet, .b4-face, .b4-peel, .b4-yshadow { position: absolute; left: 0; top: 0; }
+.b4-shot { width: 1920px; height: 1080px; }
+.b4-ink, .b4-face { background: #0a0a0a; }
+.b4-clip { overflow: hidden; }
+.b4-world { transform-origin: 0 0; }
+.b4-world > .b4-under { position: absolute; background: #f3f2ee; }
+.b4-world > .b4-under--side { background: #ebe9e3; box-shadow: inset -2px 0 0 #dcd9d0; }
+
+/* the pointer: 43 x 64, its tip at (5.5, 5.33) */
+.b4-cursor { position: absolute; }
+.b4-cursor svg { display: block; overflow: visible; }
+
+/* S3's tooltip pill across the seam (spec §5: 40 px, h72 r36, padding 0 34 0 72) */
+.b4-tip { position: absolute; height: 72px; padding: 0 34px 0 72px; border-radius: 36px; background: #6b4dff; color: #fff; font: 500 40px/72px Inter, sans-serif; letter-spacing: -0.01em; white-space: nowrap; transform-origin: 0 50%; }
+.b4-tip svg { position: absolute; left: 30px; top: 23px; }
