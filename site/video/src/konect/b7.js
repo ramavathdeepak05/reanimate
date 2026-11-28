@@ -7,10 +7,11 @@
 // S2b f1429–1476  "Not a stack of subscriptions": the cards slide together into one card, which closes like a shutter
 //                 to a 12 px line; on the beat (f1460) the line turns green; the panel leaves and the line glides.
 // S3  f1477–1550  Cut on the beat to paper: "Nearly 3× ▬ the output."; on "times" the line opens into a window on the
-//                 team from beat 1 (r4-team).
-// S3b f1551–1579  The green "3×" grows about the crossing of its × until the frame is all green on f1579 (H7).
+//                 team's hands and papers (r4-team), which pushes in slowly.
+// S3b f1551–1579  The green "3×" grows about the crossing of its × until the frame is all green on f1579 (H7); the
+//                 words and the window are pushed out of its way.
 import { clamp, clipImg, el, put, setSrc, setStyle } from "../lib.js";
-import { C, baseTop, box, clipWindow, field, fprog, frame, inOut, inQuad, jolt, label, lockup, outCubic, outQuint, riseEase, settle, slap, wipeEase, zoom } from "./kit.js";
+import { C, baseTop, box, clipWindow, field, fprog, frame, inOut, inQuad, jolt, label, lockup, outCubic, outQuint, riseEase, settle, slap, zoom } from "./kit.js";
 import { CARD_H6, H6, H7 } from "./shots.js";
 import { clipFrame, replyCard } from "./ui.js";
 
@@ -45,6 +46,7 @@ const ARRIVALS = [1435, 1439, 1442];
 const SLOT = [120, 316]; // the squared pile's middle slot: centred on y 540
 const SQUARE = 1337; // the square-up's first frame
 const CONTACT = "0 -6px 18px rgb(0 0 0 / 0.22)"; // the only soft shadow: where one card touches the one behind
+const CONTACT_CLIP = "inset(-24px 0 0 0 round 0 0 24px 24px)"; // so it shows above the card only, never as a halo on the green
 const RING = "inset 0 0 0 1.5px rgb(10 10 10 / 0.1)";
 
 /** A subscription plan card, 1000 × 448 (b7-local; design-b7 §3.3). `pic` is the 440 × 448 picture window; its image
@@ -61,7 +63,7 @@ function subCard7(parent, sub) {
   box(e, "b7-l1", 472, 162, null, null, sub.l1);
   box(e, "b7-l2", 472, 212, null, null, sub.l2);
   box(e, "b7-l3", 472, 270, null, null, "Billed monthly · renews Jan 1");
-  box(e, "b7-btn", 472, 360, null, null, "Manage seats");
+  box(e, "b7-btn", 472, 360, null, null, sub.unit === "/ seat" ? "Manage seats" : "Manage plan");
   return { el: e, pic, img, unit: price.querySelector("span") };
 }
 
@@ -75,7 +77,9 @@ const NEARLY_X = 104, OUTPUT_X = 1313; // "Nearly" and "the output.": 96 px, box
 const X3 = 410.4; // the "3": 192 px, box left
 const CROSS = [578.6, 552.6]; // where the ×'s bars cross
 const WIN = [669, 540, 600]; // the window: left, centre line, width
-const CREEP = -4; // the lockup's creep over f1480–f1550 (not the window's)
+const CREEP = -10; // the lockup's creep over f1480–f1550 (not the window's)
+const WIN_K = 600 / 660; // the window's picture: prepared 660 × 440, pushed in from 600 × 400 to 100% (f1498–f1579)
+const X_HALF = 51; // the ×'s half width: what pushes the window and "the output." out as it grows
 // the growth pivots on the crossing as the creep leaves it on f1550, and carries it to the frame's centre
 const PIVOT = [CROSS[0], CROSS[1] + CREEP];
 const SVG = "http://www.w3.org/2000/svg";
@@ -144,7 +148,7 @@ export function init(root) {
   const card = replyCard(wrap, { x: CARD_H6.x, y: CARD_H6.y, w: CARD_H6.w });
   card.set("approved");
   card.el.style.boxShadow = CARD_H6.shadow;
-  // ILLUSTRATION, paper on ink at b6's place, while the drawn Konect card is on screen (f1305–f1315)
+  // ILLUSTRATION, paper on ink under the pile, while the drawn Konect card is on screen (f1305–f1311)
   lab = label(root, "Illustration", { x: 120, y: 944, color: C.paper });
   // the pile: one deck (clipped as a whole by the shutter), the cards inside it in slam order
   deck = box(root, "b7-deck", 0, 0, 1920, 1080);
@@ -166,15 +170,15 @@ export function render(t) {
   const paperOn = f >= 1477 - 1e-6; // the cut to paper, on the beat
 
   // ---- the green panel: b6's left edge (760) shoved back to 1160 as the pile slams in (f1305–f1310); it leaves
-  //      with its lines over f1462–f1472 ----
-  put(panel, { o: f < 1472 - 1e-6 ? 1 : 0 });
-  setStyle(panel, "left", px(760 + 400 * outCubic(fprog(t, 1305, 1310)) + 760 * wipeEase(fprog(t, 1462, 1472))));
+  //      with its lines over f1462–f1476, still leaving when the frame cuts to paper ----
+  put(panel, { o: !paperOn ? 1 : 0 });
+  setStyle(panel, "left", px(760 + 400 * outCubic(fprog(t, 1305, 1310)) + 760 * inQuad(fprog(t, 1462, 1477))));
   settle(one, t, [1341, 1346]);
   settle(ai, t, [1390, 1398]);
 
-  // ---- H6: the approved card drops away from CARD_H6 (f1305–f1315), turning about its own centre; the label ----
-  const drop = inQuad(fprog(t, 1305, 1316));
-  const cardOn = f < 1316 - 1e-6;
+  // ---- H6: the approved card drops away from CARD_H6 (f1305–f1311), turning about its own centre; the label ----
+  const drop = inQuad(fprog(t, 1305, 1312));
+  const cardOn = f < 1312 - 1e-6;
   put(wrap, { o: cardOn ? 1 : 0, x: CARD_H6.dx, y: CARD_H6.dy + 1250 * drop, rz: 5 * drop, s: CARD_H6.s });
   put(lab, { o: cardOn ? 1 : 0 });
 
@@ -207,6 +211,7 @@ export function render(t) {
     // while it slaps it is in the air: a drop shadow; after that the contact shadow
     const u = f - s.a;
     setStyle(c.el, "box-shadow", `${u < 3 - 1e-6 ? `0 ${px(22 - 6 * u)} ${px(44 - 10 * u)} rgb(0 0 0 / 0.45)` : CONTACT}, ${RING}`);
+    setStyle(c.el, "clip-path", u < 3 - 1e-6 ? "none" : CONTACT_CLIP);
     // the picture: clip frame 0 on the slam frame; once the next card has landed on it, it pans (6 frames)
     const pan = s.fy == null ? 0 : outCubic(fprog(t, SUBS7[k + 1].a + 3, SUBS7[k + 1].a + 9));
     setStyle(c.img, "top", px(s.fy == null ? s.top : s.top + (-s.fy - s.top) * pan));
@@ -228,15 +233,23 @@ export function render(t) {
   put(sentence, { o: paperOn ? 1 : 0, y: CREEP * fprog(t, 1480, 1550) });
   settle(nearly, t, [1480]);
   settle(output, t, [1509, 1514]);
-  // the window opens from the line on "times" (f1498–f1506); the team's clip frame 0 on f1498, never scaled
-  put(win.el, { o: paperOn ? 1 : 0 });
-  const wh = 12 + 388 * outCubic(fprog(t, 1498, 1506));
-  win.set(WIN[0], WIN[1] - wh / 2, WIN[2], wh);
-  if (f >= 1498 - 1e-6) win.show("r4-team", Math.round(f - 1498));
-  else win.hide();
   // "3×": settles on "three" (f1491); S3b: from f1551 it grows about the ×'s crossing until the frame is all green
   put(x3.el, { o: f >= 1491 - 1e-6 ? 1 : 0 });
   const grown = x3.set(t);
   // the "3" has grown out of the frame's left edge by 15×: it is not drawn beyond 20×
   setStyle(x3.three, "visibility", grown > 20 ? "hidden" : "visible");
+  // S3b: the growing "3×" pushes its neighbours out of the frame: "Nearly" keeps its gap to the 3's left edge, the
+  // window and "the output." keep theirs to the ×'s right edge (both 0 until f1551)
+  const cx = PIVOT[0] + inOut(fprog(t, 1551, 1579)) * (960 - PIVOT[0]);
+  const pushL = cx - grown * (PIVOT[0] - X3) - X3;
+  const away = cx + grown * X_HALF - (PIVOT[0] + X_HALF);
+  setStyle(nearly.el, "translate", `${px(pushL)} 0px`);
+  setStyle(output.el, "translate", `${px(away)} 0px`);
+  // the window opens from the line on "times" (f1498–f1506); the picture plays from clip frame 0 on f1498 and pushes
+  // in from 600 × 400 to its prepared 660 × 440 (never above 100%)
+  put(win.el, { o: paperOn ? 1 : 0 });
+  const wh = 12 + 388 * outCubic(fprog(t, 1498, 1506));
+  win.set(WIN[0] + away, WIN[1] - wh / 2, WIN[2], wh);
+  if (f >= 1498 - 1e-6) win.show("r4-team", Math.round(f - 1498), { scale: Math.min(1, WIN_K + (1 - WIN_K) * fprog(t, 1498, 1579)) });
+  else win.hide();
 }

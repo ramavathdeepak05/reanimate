@@ -7,8 +7,8 @@
 // S2 f1048–1087 Cut on the beat (and "your") in the paper column: the card → the r4-type tile. On "with." the message
 //               is sent: the key dips, the text lifts away, the placeholder comes back.
 // S3 f1088–1210 On "It's" the panel slides right by 760 px (f1086–f1095); the r4-build tile comes in on paper at the
-//               left; "Managed for you."; the empty composer becomes the reply card, which builds on "We build it,
-//               connect it, and keep it running."
+//               left; "Managed for you."; the empty composer becomes the reply card: first its header and the working
+//               mark, then it builds downward, row by row, on "We build it, connect it, and keep it running."
 // S4 f1211–1304 Cut inside the tile to r4-tap; a slow push on the card; the quote is marked on "types"; the real
 //               finger touches its phone on f1262 (r4-tap k51) and on f1263 the Approve key sinks; "Approved by you.";
 //               the tag flips to Sent; the card lifts to CARD_H6 (shots.js), where b7 takes it.
@@ -50,10 +50,10 @@ function composer(parent) {
   const dy = probe.offsetTop - chars[0].offsetTop;
   probe.remove();
   const at = chars.map((s) => [s.offsetLeft + s.offsetWidth + 4, s.offsetTop + dy]);
-  return { el: e, ph, txt, chars, caret, key, arrow, at, rest: [0, chars[0].offsetTop + dy] };
+  return { el: e, ph, txt, chars, caret, key, arrow, at, rest: [-10, chars[0].offsetTop + dy] }; // at rest: left of the "A"
 }
 
-let ground, thumb, line, typeTile, buildTile, tapTile, panel, chat, lines, line1, line2, cardWrap, card, CHECK, pill, comp, labTop, labT, labM;
+let ground, thumb, line, typeTile, buildTile, tapTile, panel, chat, lines, line1, line2, cardWrap, card, CHECK, pill, comp, labTop, labWrap, labP;
 
 export function init(root) {
   ground = field(root, C.paper);
@@ -65,7 +65,7 @@ export function init(root) {
   buildTile = tile(root, "r4-build", { x: 120, y: 120, w: 560, h: 784, radius: 24, size: [560, 840], start: 1086 / 30 });
   tapTile = tile(root, "r4-tap", { x: 120, y: 120, w: 560, h: 784, radius: 24, size: [600, 900], start: 1211 / 30 });
   panel = box(root, "b6-panel", 0, 0, 1160, 1080);
-  chat = chat5(root, { x: 1240, y: 190, w: 500, h: 890 });
+  chat = chat5(root, { x: 1240, y: 190, w: 500, h: 780 });
   chat.final();
   // S3–S4 on the panel: the two lines and the card, each in one wrapper (the push, the creep, the jolts, the lift)
   lines = box(root, "b6-wrap", 0, 0, 1920, 1080);
@@ -78,14 +78,19 @@ export function init(root) {
   card.set("approved");
   CHECK = card.key.innerHTML; // the component's own check + "Approved", so b7's set("approved") matches it
   card.set("empty");
+  setStyle(card.dots, "left", "48px"); // the working mark sits where the title will be (left-aligned, on its line)
+  setStyle(card.dots, "top", "153px");
   // S1–S2 on the panel: the pill and the composer
   pill = box(root, "b6-pill", 120, 320, null, null, `<img alt=""><b>Konect</b><i></i><em>4 systems connected</em>`);
   setSrc(pill.querySelector("img"), ICON);
   comp = composer(root);
-  // ILLUSTRATION (spec §4): top right on paper to f1047; at (1240, 944) with the T tile; at (120, 944) from f1088
+  // ILLUSTRATION (spec §4): top right on paper while the chat card is up (to f1047); from the cut on f1048 one label
+  // in paper on the green panel, beside the drawn interface and never beside a footage tile. It keeps the left edge of
+  // what it labels (the composer at x 120, then the lines and the card at x 840), rides the slide and takes the push.
   labTop = label(root, "Illustration", { x: 1800, y: 96, color: C.ink, align: "right" });
-  labT = label(root, "Illustration", { x: 1240, y: 944, color: C.ink });
-  labM = label(root, "Illustration", { x: 120, y: 944, color: C.ink });
+  labWrap = box(root, "b6-wrap", 0, 0, 1920, 1080);
+  labWrap.style.transformOrigin = `${KEY[0]}px ${KEY[1]}px`;
+  labP = label(labWrap, "Illustration", { x: 120, y: 56, color: C.paper });
 }
 
 const lerp4 = (a, b, p) => a.map((v, i) => lerp(v, b[i], p));
@@ -99,7 +104,7 @@ function drawComposer(t, f, dx) {
   let r, ring = 0, rad = 24, sh = "0 1px 2px rgb(0 0 0 / 0.16)", phSize = 84, phLeft = 56, phTop = 50, kS = 104, kR = 16, kRight = 40, kTop, s = 1;
   if (f < 981 - 1e-6) {
     const p = outCubic(fprog(t, 966, 981));
-    r = lerp4([1264, 950, 452, 96], [120, 424, 1000, 160], p);
+    r = lerp4([1264, 840, 452, 96], [120, 424, 1000, 160], p);
     ring = 3 * (1 - p);
     rad = 24 * p;
     sh = `0 ${px(lerp(18, 1, p))} ${px(lerp(36, 2, p))} rgb(0 0 0 / ${lerp(0.22, 0.16, p).toFixed(3)})`;
@@ -190,11 +195,6 @@ export function render(t) {
   put(tapTile.el, { o: pOn ? 1 : 0 }); // the cut inside the tile; k = f − 1211, contact k51 = f1262
   if (pOn) tapTile.frame(t);
 
-  // ---- the labels ----
-  put(labTop, { o: cardOn ? 1 : 0 });
-  put(labT, { o: f >= 1048 - 1e-6 && f < 1088 - 1e-6 ? 1 : 0, x: ride });
-  put(labM, { o: f >= 1088 - 1e-6 ? 1 : 0, x: -SLIDE * (1 - q) });
-
   // ---- the pill and the composer (on the green: they creep, and ride the slide) ----
   const dx = -6 * fprog(t, 998, 1087) + ride;
   const ps = slap(t, 984, 1.08, 2);
@@ -207,6 +207,11 @@ export function render(t) {
   const sp = zoom(1, 1.04, push);
   const creep = f < 1211 - 1e-6 ? -6 * fprog(t, 1104, 1210) : -6 * (1 - push);
   put(lines, { o: f >= 1094 - 1e-6 ? 1 : 0, y: sp * creep, s: sp });
+
+  // ---- the labels: on the green from f1048, creeping with the composer (x 120 → 114), then to x 840 on the slide ----
+  put(labTop, { o: cardOn ? 1 : 0 });
+  put(labWrap, { y: sp * creep, s: sp });
+  put(labP, { o: f >= 1048 - 1e-6 ? 1 : 0, x: lerp(-6 * fprog(t, 998, 1087), 720, q) });
   settle(line1, t, [1098, 1114, 1118]);
   settle(line2, t, [1262, 1266, 1271]); // the word cues, unchanged by the contact ruling: Approved, by, you.
 
@@ -222,8 +227,11 @@ export function render(t) {
     s: sp * sl,
   });
   if (!shellOn) return;
+  // the card builds downward: the header and the working mark (236 px), then room for the figures and the sources
+  // (372), the tag (472) and the key (600 = CARD_H6), each step complete on the frame its content arrives
+  const h = 236 + 136 * outCubic(fprog(t, 1154, 1159)) + 100 * outCubic(fprog(t, 1178, 1183)) + 128 * outCubic(fprog(t, 1183, 1188));
   const m = outCubic(fprog(t, 1094, 1104));
-  const rect = m < 1 ? lerp4([120 - 6 + ride, 424, 1000, 336], CARD, m) : CARD;
+  const rect = m < 1 ? lerp4([120 - 6 + ride, 424, 1000, 336], [CARD[0], CARD[1], CARD[2], 236], m) : [CARD[0], CARD[1], CARD[2], h];
   setStyle(card.el, "left", px(rect[0]));
   setStyle(card.el, "top", px(rect[1]));
   setStyle(card.el, "width", px(rect[2]));
@@ -235,10 +243,10 @@ export function render(t) {
   put(card.dots, { o: f >= 1104 - 1e-6 && f < 1138 - 1e-6 ? 1 : 0 });
   const on = Math.floor((f - 1104) / 4 + 1e-6) % 3;
   [...card.dots.children].forEach((d, j) => d.classList.toggle("on", j === on));
-  // the builds on "We build it, connect it, and keep it running."
-  rise(card.header, t, 1138);
+  // the header arrives with the shell; the rest builds on "We build it, connect it, and keep it running."
+  rise(card.header, t, 1102);
+  put(card.rule, { o: f >= 1105 - 1e-6 ? 1 : 0, sx: Math.max(0.001, outCubic(fprog(t, 1105, 1111))) });
   rise(card.title, t, 1138);
-  put(card.rule, { o: f >= 1141 - 1e-6 ? 1 : 0, sx: Math.max(0.001, outCubic(fprog(t, 1141, 1147))) });
   rise(card.meta, t, 1159);
   [1162, 1165, 1168].forEach((a, i) => {
     const s = slap(t, a, 1.3, 3); // about its left centre

@@ -5,7 +5,7 @@
 .b6-wrap { left: 0; top: 0; }
 
 /* the hero composer (design-b6 §4.1–4.2; round4/mock-b6/mock.html's .composer) */
-.b6-comp { background: #fafaf7; color: #0a0a0a; font-family: Inter, sans-serif; }
+.b6-comp { background: #fafaf7; color: #0a0a0a; font-family: Inter, sans-serif; overflow: hidden; } /* the sent text leaves under its top edge */
 .b6-ph, .b6-txt, .b6-caret, .b6-key, .b6-arrow { position: absolute; }
 .b6-ph { font-weight: 500; line-height: 1.1905; letter-spacing: -0.025em; white-space: nowrap; color: rgb(10 10 10 / 0.5); } /* spec §5: .50 */
 .b6-txt { font: 500 84px/100px Inter, sans-serif; letter-spacing: -0.025em; white-space: normal; }

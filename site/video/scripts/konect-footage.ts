@@ -128,7 +128,7 @@ const CLIPS: Record<string, Clip> = {
   "r4-sub-auto": { in: 0, frames: 139, crop: [1500, 200, 1200, 1600], size: [520, 694], levels: { black: 0.02, white: 1.0, gamma: 1.0, sat: 1.0 } },
   "r4-sub-sheet": { in: 5.0, frames: 135, crop: [1700, 100, 1500, 2000], size: [520, 694], levels: { black: 0.0, white: 0.88, gamma: 1.0, sat: 1.05 } },
   "r4-sub-write": { in: 48 / 23.976, frames: 131, crop: [520, 0, 810, 1080], size: [520, 694], levels: { black: 0.08, white: 0.64, gamma: 1.0, sat: 1.05 } },
-  "r4-team": { in: 7.8745, frames: 82, crop: [700, 640, 1950, 1300], size: [600, 400], levels: { black: 0.01, white: 0.955, gamma: 1.0, sat: 1.05 } },
+  "r4-team": { in: 7.8745, frames: 82, crop: [1340, 990, 1080, 720], size: [660, 440], levels: { black: 0.01, white: 0.955, gamma: 1.0, sat: 1.05 } },
 };
 
 const args = process.argv.slice(2);

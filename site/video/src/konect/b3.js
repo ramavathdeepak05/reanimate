@@ -26,8 +26,8 @@ const KEYS = [
   { f: 276, k: 1, P: [440, 330], S: [560, 480] },
   { f: 284, k: 2.15, P: [440, 200], S: [960, 540], ease: inOut },
   { f: 312, k: 2.22, P: [440, 200], S: [948, 536] },
-  { f: 320, k: 2.0, P: [440, 288], S: [960, 540], ease: inOut },
-  { f: 360, k: 2.06, P: [440, 288], S: [944, 532] },
+  { f: 320, k: 1.9, P: [440, 296], S: [960, 540], ease: inOut },
+  { f: 360, k: 1.96, P: [440, 296], S: [944, 532] },
   { f: 368, k: 1.7, P: [440, 330], S: [960, 548], ease: inOut },
   { f: 430, k: 1.8, P: [440, 330], S: [938, 540] },
   { f: 431, k: 1.8, P: [440, 330], S: [938, 540] },
@@ -40,14 +40,18 @@ export const DASH_THUMB = [84, 236, 96, 54];
 /** The camera at film frame f: the key table to f473, then the dive, exact at f482 (k 20, the thumbnail at 0,0). */
 export const camAt = (f) => (f <= 473 ? camKeys(KEYS, f) : diveTo(C473, DASH_THUMB, f, 473, 482, inQuad));
 
-// the stamps (spec §8.2.6): centre and rotation in invoice px, slap(t, at, s0, n); each lands on at + n
+// the stamps (spec §8.2.6): centre and rotation in invoice px, slap(t, at, s0, n); each lands on at + n. At 78 px
+// (box 105 px tall) and this pitch a stamp laps only the padding under the one above it, never its letters, and
+// "Rent it." clears the header's last line; each covers the whole of its row's right-hand figure (x 712–832)
+const STAMP_SIZE = 78;
 const STAMPS = [
-  { text: "Rent it.", color: C.ink, cx: 664, cy: 162, rot: -6, at: 280, s0: 1.9, n: 5 },
-  { text: "Rebrand it.", color: C.ink, cx: 640, cy: 268, rot: 3, at: 320, s0: 1.6, n: 3 },
-  { text: "Bill you.", color: C.orange, cx: 650, cy: 374, rot: -4, at: 368, s0: 1.6, n: 3 },
+  { text: "Rent it.", color: C.ink, cx: 692, cy: 166, rot: -6, at: 280, s0: 1.7, n: 5 },
+  { text: "Rebrand it.", color: C.ink, cx: 644, cy: 275, rot: 3, at: 320, s0: 1.6, n: 3 },
+  { text: "Bill you.", color: C.orange, cx: 688, cy: 380, rot: -4, at: 368, s0: 1.6, n: 3 },
 ];
+const SEAL = { cx: 236, cy: 506, d: 184 }; // clear of the last row above it and of the footer under it
 const LANDS = STAMPS.map((s) => s.at + s.n); // f285, f323, f371: each prints its row
-const PILL = { x: 680, y: 868, w: 1060, h: 96 };
+const PILL = { x: 680, y: 904, w: 1060, h: 96 }; // under the invoice's footer lines, across its bottom edge
 const PILL_WORDS = "Draft a follow-up to the client about the late invoice.".split(" ");
 
 let fld, panel, cam, persp, flipper, front, chat, inv, stampEls, seal, pill, pillLocal, landing;
@@ -123,9 +127,10 @@ function stampLabel(parent, text, { size = 96, color = C.ink } = {}) {
   return e;
 }
 
-/** The PER SEAT seal (design-b3 §5.5): orange rings, ink type, a transparent ground that overprints the footer. */
+/** The PER SEAT seal (design-b3 §5.5): orange rings, ink type, a transparent ground. The ring's text closes on itself:
+ *  39 characters (the last a no-break space after the dot) at 9.9 + 2.15 px fill the 471 px path once. */
 function perSeatSeal(parent, { d = 200 } = {}) {
-  return box(parent, "b3-seal", 0, 0, d, d, `<svg width="${d}" height="${d}" viewBox="0 0 200 200"><defs><path id="b3-seal-ring" d="M100,100 m-75,0 a75,75 0 1,1 150,0 a75,75 0 1,1 -150,0"/></defs><circle cx="100" cy="100" r="96" fill="none" stroke="${C.orange}" stroke-width="6"/><circle cx="100" cy="100" r="56" fill="none" stroke="${C.orange}" stroke-width="3"/><text font-family="JetBrains Mono" font-weight="500" font-size="16.5" letter-spacing="3.1" fill="${C.ink}"><textPath href="#b3-seal-ring">BILLED MONTHLY · 25 SEATS · $49 EACH ·</textPath></text><text x="100" y="95" text-anchor="middle" font-family="JetBrains Mono" font-weight="600" font-size="25" letter-spacing="2" fill="${C.ink}">PER</text><text x="100" y="124" text-anchor="middle" font-family="JetBrains Mono" font-weight="600" font-size="25" letter-spacing="2" fill="${C.ink}">SEAT</text></svg>`);
+  return box(parent, "b3-seal", 0, 0, d, d, `<svg width="${d}" height="${d}" viewBox="0 0 200 200"><defs><path id="b3-seal-ring" d="M100,100 m-75,0 a75,75 0 1,1 150,0 a75,75 0 1,1 -150,0"/></defs><circle cx="100" cy="100" r="96" fill="none" stroke="${C.orange}" stroke-width="6"/><circle cx="100" cy="100" r="56" fill="none" stroke="${C.orange}" stroke-width="3"/><text font-family="JetBrains Mono" font-weight="500" font-size="16.5" letter-spacing="2.15" fill="${C.ink}"><textPath href="#b3-seal-ring">BILLED MONTHLY · 25 SEATS · $49 EACH ·&#160;</textPath></text><text x="100" y="95" text-anchor="middle" font-family="JetBrains Mono" font-weight="600" font-size="25" letter-spacing="2" fill="${C.ink}">PER</text><text x="100" y="124" text-anchor="middle" font-family="JetBrains Mono" font-weight="600" font-size="25" letter-spacing="2" fill="${C.ink}">SEAT</text></svg>`);
 }
 
 /** The plain AI's message bar (design-b3 §5.9), a pill that bridges the footage seam (data-bridge for the audit). */
@@ -150,10 +155,10 @@ export function init(root) {
   inv = invoice(flipper);
   const stamps = box(cam, "b3-stamps", 0, 0, 880, 660);
   stampEls = STAMPS.map((s) => {
-    const e = stampLabel(stamps, s.text, { color: s.color });
+    const e = stampLabel(stamps, s.text, { size: STAMP_SIZE, color: s.color });
     return { ...s, el: e, w: e.offsetWidth, h: e.offsetHeight };
   });
-  seal = perSeatSeal(stamps);
+  seal = perSeatSeal(stamps, { d: SEAL.d });
   pill = messagePill(root);
   // from f474 the pill rides the camera: its centre in invoice px, taken at f473
   pillLocal = [(PILL.x + PILL.w / 2 - C473.S[0]) / C473.k + C473.P[0], (PILL.y + PILL.h / 2 - C473.S[1]) / C473.k + C473.P[1]];
@@ -220,7 +225,7 @@ export function render(t) {
     put(s.el, { o: sc == null ? 0 : 1, x: s.cx - s.w / 2, y: s.cy - s.h / 2, rz: s.rot, s: settled(sc) });
   }
   const ss = slap(t, 397, 1.5, 3);
-  put(seal, { o: ss == null ? 0 : 1, x: 226 - 100, y: 528 - 100, rz: -12, s: settled(ss) });
+  put(seal, { o: ss == null ? 0 : 1, x: SEAL.cx - SEAL.d / 2, y: SEAL.cy - SEAL.d / 2, rz: -12, s: settled(ss) });
 
   // ---- S8: the footage panel slides in on the beat (f431–f440) and plays frame for frame ----
   const pin = outCubic(clamp((f - 431) / 9));
