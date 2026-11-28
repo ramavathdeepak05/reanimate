@@ -3,7 +3,7 @@
 // (spec-r4.md §8.5: design-b6 S3–S4 binding, S1 and the start of S2 rewritten for the beside staging)
 // S1 f963–1047  H5: b5's last frame, redrawn. On the downbeat a green panel wipes in from the left over the tile and
 //               the line; the chat card's composer lifts out of it and lands at hero size on the green; the pill slaps
-//               in; "Send the batch #402 invoice" types (f1003–f1055).
+//               in; "Send the batch #402 invoice" types (f1003–f1055); on "tool" the emptied card drops away.
 // S2 f1048–1087 Cut on the beat (and "your") in the paper column: the card → the r4-type tile. On "with." the message
 //               is sent: the key dips, the text lifts away, the placeholder comes back.
 // S3 f1088–1210 On "It's" the panel slides right by 760 px (f1086–f1095); the r4-build tile comes in on paper at the
@@ -168,9 +168,12 @@ export function render(t) {
   setStyle(panel, "left", px(ride));
   setStyle(panel, "width", px(f < 974 - 1e-6 ? R : 1160));
 
-  // ---- the chat card (to f1047): b5's final state; its composer slot is empty from f966 ----
+  // ---- the chat card (to f1047): b5's final state; its composer slot is empty from f966. On "tool" (f1032) the
+  //      emptied card drops out of the column (the film's discard move: b5's Sales AI window, b7's approved card),
+  //      still falling when the column cuts to the tile on f1048 ----
   const cardOn = f < 1048 - 1e-6;
-  put(chat.el, { o: cardOn ? 1 : 0 });
+  const fall = inQuad(fprog(t, 1031, 1048));
+  put(chat.el, { o: cardOn ? 1 : 0, y: 760 * fall, rz: 4 * fall });
   if (cardOn) {
     put(chat.composer, { o: f < 966 - 1e-6 ? 1 : 0 });
     setStyle(chat.caret, "visibility", caretOn(f) ? "visible" : "hidden");
