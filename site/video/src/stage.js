@@ -7,13 +7,14 @@ import { FPS, H, W, setManifest, settleImages, show } from "./lib.js";
  * scenes: modules with `name`, `from`, `to`, `init(root)`, `render(t)` and optionally `shift`, a delay that
  * lets a scene keep its own clock. fonts: font shorthands to load before anything is measured. clips: false
  * for a page that shows no recorded clips, or the path of its own clip manifest. fps: the page's frame rate
- * (default 60).
+ * (default 60). remap: for a shorter cut of the same scenes, the source frame each output frame shows (an array);
+ * `duration` is then the cut's own length, and every time given to the page is a time in the cut.
  */
-export async function start({ scenes, duration, fonts, clips = true, fps = FPS }) {
+export async function start({ scenes, duration, fonts, clips = true, fps = FPS, remap = null }) {
   const roots = new Map();
   const stage = document.getElementById("stage");
 
-  const draw = (t) => {
+  const drawAt = (t) => {
     for (const s of scenes) {
       const lt = t - (s.shift ?? 0);
       const on = lt >= s.from && lt < s.to;
@@ -21,6 +22,10 @@ export async function start({ scenes, duration, fonts, clips = true, fps = FPS }
       if (on) s.render(lt);
     }
   };
+  // the source frame for a time in the cut: each output frame holds for its own 1/fps (the last one to the end).
+  // The 1/1000 of a frame absorbs times written with a few decimals (render.ts --stills 3.933333 is frame 118)
+  const src = remap && ((t) => remap[Math.min(remap.length - 1, Math.max(0, Math.floor(t * fps + 1e-3)))]);
+  const draw = remap ? (t) => drawAt(src(t) / fps) : drawAt;
 
   await Promise.all(fonts.map((f) => document.fonts.load(f)));
   await document.fonts.ready;
@@ -36,16 +41,17 @@ export async function start({ scenes, duration, fonts, clips = true, fps = FPS }
     duration,
     fps,
     size: [W, H],
+    remap,
     async seek(t) {
       draw(t);
       await settleImages();
     },
   };
   if (document.documentElement.hasAttribute("data-render")) draw(0);
-  else player(stage, draw, duration, fps);
+  else player(stage, draw, duration, fps, src);
 }
 
-function player(stage, draw, duration, fps) {
+function player(stage, draw, duration, fps, src) {
   const scrub = document.getElementById("scrub");
   const time = document.getElementById("time");
   const play = document.getElementById("play");
@@ -65,7 +71,7 @@ function player(stage, draw, duration, fps) {
   const paint = () => {
     draw(t);
     scrub.value = String(t);
-    time.textContent = t.toFixed(2);
+    time.textContent = src ? `${t.toFixed(2)} · f${src(t)}` : t.toFixed(2);
   };
   // playing: the video time runs with the wall clock from the moment play was pressed (or the last seek)
   let playing = false, wall0 = 0, t0 = 0;
