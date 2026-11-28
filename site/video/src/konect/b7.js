@@ -2,7 +2,7 @@
 // three times the output from the team you already have." (spec-r4.md §8.6; design-b7 §3–§5, binding)
 // S1  f1305–1340  H6: on the downbeat the approved card drops away; b6's green panel is shoved back to x 1160; seven
 //                 subscription cards slam onto a cascading pile, one per 16th note, each with its footage playing.
-// S2  f1341–1428  On "One" the pile squares up against the panel; "One price." and "AI included." settle on the green;
+// S2  f1337–1428  Into "One" the pile squares up against the panel; "One price." and "AI included." settle on the green;
 //                 on "per person" a highlighter runs down the "/ seat" units.
 // S2b f1429–1476  "Not a stack of subscriptions": the cards slide together into one card, which closes like a shutter
 //                 to a 12 px line; on the beat (f1460) the line turns green; the panel leaves and the line glides.
@@ -22,11 +22,14 @@ const px = (v) => `${v.toFixed(2)}px`;
 
 // ---------- the seven subscriptions (design-b7 §3.3), top of the pile first: the order they slam ----------
 
-// fy: the picture's pan. Once the next card has landed on it, a card's image top goes −96 → −fy (card px), so its
-// strip shows the action. Two cards never pan (coordinator rulings):
-// - r4-sub-write (the front card) stays at −96: lower, the laptop's legible key text would come into the window;
-// - r4-sub-sheet stays at −72: the printed mark at its paper's bottom edge (prepared y 578–592) is 1 px above the
-//   window's bottom edge at −96, and any pan up brings it in further; at −72 it is 13 px below the edge for good.
+// a: the slam frame (the picture's clip frame 0). top: the picture's top at rest, card px. fy: its pan: once the next
+// card has landed on it, the image top goes to −fy over 6 frames, so the strip left in view shows the action.
+// Two cards never pan (coordinator rulings):
+// - r4-sub-write (the front card) stays at −96 for its whole life: any lower and the laptop's legible key text (prepared
+//   rows below 589) would come into the window;
+// - r4-sub-sheet stays at −72: the printed mark at its paper's bottom edge (prepared y 578–592, x 347–394) already has
+//   its top 11 px inside the window at −96, and the designed pan would bring in the rest. At −72 the window ends at
+//   prepared row 564, 13 card px above the mark, wherever the card is uncovered (f1324–f1327, f1430–f1437).
 const SUBS7 = [
   { name: "AI support bot", amt: "$45", unit: "/ seat", l1: "25 seats × $45", l2: "$1,125 per month", clip: "r4-sub-support", a: 1305, top: -96, fy: 100 },
   { name: "AI meeting notes", amt: "$18", unit: "/ seat", l1: "25 seats × $18", l2: "$450 per month", clip: "r4-sub-notes", a: 1307, top: -96, fy: 192 },
@@ -40,6 +43,7 @@ const SUBS7 = [
 const SLIDE = [1429, 1433, 1436, null, 1436, 1433, 1429];
 const ARRIVALS = [1435, 1439, 1442];
 const SLOT = [120, 316]; // the squared pile's middle slot: centred on y 540
+const SQUARE = 1337; // the square-up's first frame
 const CONTACT = "0 -6px 18px rgb(0 0 0 / 0.22)"; // the only soft shadow: where one card touches the one behind
 const RING = "inset 0 0 0 1.5px rgb(10 10 10 / 0.1)";
 
@@ -64,20 +68,25 @@ function subCard7(parent, sub) {
 // ---------- S3: "Nearly 3× [window] the output." (design-b7 §3.7–3.9) ----------
 
 const BASE7 = 616; // the sentence's shared baseline
-const X3 = 447.1; // the "3": 192 px, box left
-const CROSS = [606.2, 552.6]; // where the ×'s bars cross
-const WIN = [696, 540, 600]; // the window: left, centre line, width
+// The sentence is centred on the frame from its measured widths (Nearly 276.4, "3" 110.2, "the output." 504.0):
+// it runs from x 104 to x 1817. The design's x positions came from narrower, fallback-font widths, and ran the line
+// to x 1844 with the "3" touching the ×.
+const NEARLY_X = 104, OUTPUT_X = 1313; // "Nearly" and "the output.": 96 px, box lefts
+const X3 = 410.4; // the "3": 192 px, box left
+const CROSS = [578.6, 552.6]; // where the ×'s bars cross
+const WIN = [669, 540, 600]; // the window: left, centre line, width
 const CREEP = -4; // the lockup's creep over f1480–f1550 (not the window's)
 // the growth pivots on the crossing as the creep leaves it on f1550, and carries it to the frame's centre
 const PIVOT = [CROSS[0], CROSS[1] + CREEP];
 const SVG = "http://www.w3.org/2000/svg";
 
-/** The × as two square-ended bars at ±45° about (0, 0), `across` px across and `stroke` px thick (b7-local): vector,
- *  so it stays sharp at any scale. Returns the SVG markup. */
+/** The × as two square-ended bars at ±45° about (0, 0), `across` px across and `stroke` px thick (b7-local). One
+ *  outline (a plus sign turned 45°), not two rects: vector, so it stays sharp at any scale, and with no edge inside the
+ *  shape, so where it covers the frame every pixel is its exact colour. Returns the SVG markup. */
 const xMark = ({ across = 92, stroke = 14, color = C.green } = {}) => {
-  const L = across * Math.SQRT2;
-  const bar = (deg) => `<rect x="${-L / 2}" y="${-stroke / 2}" width="${L}" height="${stroke}" fill="${color}" transform="rotate(${deg})"/>`;
-  return bar(45) + bar(-45);
+  const a = (across * Math.SQRT2) / 2, h = stroke / 2;
+  const pts = [[h, h], [a, h], [a, -h], [h, -h], [h, -a], [-h, -a], [-h, -h], [-a, -h], [-a, h], [-h, h], [-h, a], [h, a]];
+  return `<path d="M${pts.map((p) => p.join(" ")).join("L")}Z" fill="${color}" transform="rotate(45)"/>`;
 };
 
 /** "3×" as one SVG group over the whole frame (b7-local): the "3" as SVG text on the sentence's baseline, the × drawn
@@ -120,7 +129,7 @@ function growTo(g, t, a, b, { origin, to, s1, pre = [0, 0] }) {
   return s;
 }
 
-let panel, one, ai, wrap, lab, deck, cards, bar, paper, s3, nearly, output, win, x3;
+let panel, one, ai, wrap, lab, deck, cards, bar, paper, sentence, nearly, output, win, x3;
 
 export function init(root) {
   field(root, C.ink);
@@ -145,16 +154,16 @@ export function init(root) {
   // S3: paper; the sentence (its words in one group, for the creep); the window, which is the green line until it
   // opens; "3×" on top, because it grows over everything
   paper = field(root, C.paper);
-  s3 = box(root, "b7-s3", 0, 0, 1920, 1080);
-  nearly = lockup(s3, "Nearly", { size: 96, color: C.ink, x: 157, y: baseTop(96, BASE7) });
-  output = lockup(s3, "the output.", { size: 96, color: C.ink, x: 1340, y: baseTop(96, BASE7) });
+  sentence = box(root, "b7-sentence", 0, 0, 1920, 1080);
+  nearly = lockup(sentence, "Nearly", { size: 96, color: C.ink, x: NEARLY_X, y: baseTop(96, BASE7) });
+  output = lockup(sentence, "the output.", { size: 96, color: C.ink, x: OUTPUT_X, y: baseTop(96, BASE7) });
   win = clipWindow(root, { fill: C.green });
   x3 = threeX(root);
 }
 
 export function render(t) {
   const f = frame(t);
-  const S3 = f >= 1477 - 1e-6; // the cut to paper, on the beat
+  const paperOn = f >= 1477 - 1e-6; // the cut to paper, on the beat
 
   // ---- the green panel: b6's left edge (760) shoved back to 1160 as the pile slams in (f1305–f1310); it leaves
   //      with its lines over f1462–f1472 ----
@@ -176,28 +185,29 @@ export function render(t) {
   const shut = outCubic(fprog(t, 1452, 1458));
   const h = 448 - 436 * shut;
   setStyle(deck, "clip-path", shut > 0 ? `inset(${px(540 - h / 2)} ${1920 - SLOT[0] - 1000}px ${px(540 - h / 2)} ${SLOT[0]}px round ${px(Math.min(24, h / 2))})` : "none");
-  // each arrival on the middle slot knocks whatever already rests there (and the arriving card overshoots with it)
   const knock = ARRIVALS.reduce((a, at) => a + jolt(t, at / 30, 4), 0);
-  cards.forEach((c, k) => {
+  if (deckOn) cards.forEach((c, k) => {
     const s = SUBS7[k];
     const sc = slap(t, s.a, 1.08, 3); // about the card's centre; lands on a + 3
     if (sc == null) return put(c.el, { o: 0 });
-    // the cascade, stepping right onto the green; each later landing knocks every card already down
+    // S1: the cascade, stepping right onto the green. S2: the pile squares up against the panel, front card first,
+    // and each card jolts as it arrives. It starts 4 frames before "One" (f1341), so the cards that overhang the
+    // panel have cleared the word's place by its cue frame
+    const sq = outCubic(fprog(t, SQUARE + (6 - k), SQUARE + 6 + (6 - k)));
+    const x = SLOT[0] + 48 * k * (1 - sq) + jolt(t, (SQUARE + 6 + (6 - k)) / 30, -5);
+    // each later landing knocks every card already down
     let y = 28 + 96 * k;
     for (let j = k + 1; j < SUBS7.length; j++) y += jolt(t, (SUBS7[j].a + 3) / 30, 6);
     // S2b, "Not a stack": pairs slide onto the middle slot (0 and 6, 1 and 5, 2 and 4); card 6 comes up over the rest
+    // (card 3 rests there already); each arrival knocks whatever rests on the slot, the arriving card with it
     const sl = SLIDE[k] == null ? 1 : outCubic(fprog(t, SLIDE[k], SLIDE[k] + 6));
     if (SLIDE[k] != null) y += (SLOT[1] - y) * sl;
     if (sl >= 1) y += knock;
-    // S2, on "One": the pile squares up against the panel, front card first; each card jolts as it arrives
-    const sq = outCubic(fprog(t, 1341 + (6 - k), 1347 + (6 - k)));
-    const x = 120 + 48 * k * (1 - sq) + jolt(t, (1347 + (6 - k)) / 30, -5);
     put(c.el, { x, y, s: sc });
     // while it slaps it is in the air: a drop shadow; after that the contact shadow
     const u = f - s.a;
     setStyle(c.el, "box-shadow", `${u < 3 - 1e-6 ? `0 ${px(22 - 6 * u)} ${px(44 - 10 * u)} rgb(0 0 0 / 0.45)` : CONTACT}, ${RING}`);
-    // the picture: clip frame 0 on the slam frame; once the next card has landed on it, it pans so its strip shows
-    // the action (6 frames)
+    // the picture: clip frame 0 on the slam frame; once the next card has landed on it, it pans (6 frames)
     const pan = s.fy == null ? 0 : outCubic(fprog(t, SUBS7[k + 1].a + 3, SUBS7[k + 1].a + 9));
     setStyle(c.img, "top", px(s.fy == null ? s.top : s.top + (-s.fy - s.top) * pan));
     setSrc(c.img, clipFrame(s.clip, Math.round(f - s.a)));
@@ -205,21 +215,21 @@ export function render(t) {
     if (s.unit === "/ seat") setStyle(c.unit, "background-size", `${(100 * fprog(t, 1355 + 2 * k, 1359 + 2 * k)).toFixed(1)}% 100%`);
   });
 
-  // ---- the line: paper on f1458–f1459; green on the beat (f1460) with a slap on its thickness; as the panel leaves it
-  //      glides to the window's place, (696, 534) 600 × 12, moving until the cut (f1462–f1476) ----
-  put(bar, { o: f >= 1458 - 1e-6 && !S3 ? 1 : 0, sy: slap(t, 1460, 1.5, 3) ?? 1 });
+  // ---- the line: paper on f1458–f1459; green on the beat (f1460) with a slap on its thickness; as the panel leaves
+  //      it glides to the window's place, (696, 534) 600 × 12, moving until the cut (f1462–f1476) ----
+  put(bar, { o: f >= 1458 - 1e-6 && !paperOn ? 1 : 0, sy: slap(t, 1460, 1.5, 3) ?? 1 });
   const g = inOut(fprog(t, 1462, 1476));
-  setStyle(bar, "left", px(SLOT[0] + 576 * g));
-  setStyle(bar, "width", px(1000 - 400 * g));
+  setStyle(bar, "left", px(SLOT[0] + (WIN[0] - SLOT[0]) * g));
+  setStyle(bar, "width", px(1000 + (WIN[2] - 1000) * g));
   setStyle(bar, "background", f >= 1460 - 1e-6 ? C.green : C.paper);
 
   // ---- S3: the cut to paper (f1477); the line stays where the glide left it, now as the window ----
-  put(paper, { o: S3 ? 1 : 0 });
-  put(s3, { o: S3 ? 1 : 0, y: CREEP * fprog(t, 1480, 1550) });
+  put(paper, { o: paperOn ? 1 : 0 });
+  put(sentence, { o: paperOn ? 1 : 0, y: CREEP * fprog(t, 1480, 1550) });
   settle(nearly, t, [1480]);
   settle(output, t, [1509, 1514]);
   // the window opens from the line on "times" (f1498–f1506); the team's clip frame 0 on f1498, never scaled
-  put(win.el, { o: S3 ? 1 : 0 });
+  put(win.el, { o: paperOn ? 1 : 0 });
   const wh = 12 + 388 * outCubic(fprog(t, 1498, 1506));
   win.set(WIN[0], WIN[1] - wh / 2, WIN[2], wh);
   if (f >= 1498 - 1e-6) win.show("r4-team", Math.round(f - 1498));
@@ -227,6 +237,6 @@ export function render(t) {
   // "3×": settles on "three" (f1491); S3b: from f1551 it grows about the ×'s crossing until the frame is all green
   put(x3.el, { o: f >= 1491 - 1e-6 ? 1 : 0 });
   const grown = x3.set(t);
-  // the "3" has left the frame by 15×: not drawn beyond that
+  // the "3" has grown out of the frame's left edge by 15×: it is not drawn beyond 20×
   setStyle(x3.three, "visibility", grown > 20 ? "hidden" : "visible");
 }
