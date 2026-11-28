@@ -1,6 +1,6 @@
 /* Beat 4 (builder A): b4-local rules only, every class prefixed .b4-. Shared rules are frozen in konect.css. */
 .scene--b4 { z-index: 2; }
-.b4-shot, .b4-clip, .b4-world, .b4-sheet, .b4-face, .b4-peel, .b4-yshadow { position: absolute; left: 0; top: 0; }
+.b4-shot, .b4-clip, .b4-world, .b4-sheet, .b4-face, .b4-peel { position: absolute; left: 0; top: 0; }
 .b4-shot { width: 1920px; height: 1080px; }
 .b4-ink, .b4-face { background: #0a0a0a; }
 .b4-clip { overflow: hidden; }

@@ -7,10 +7,11 @@
 //                holding exactly five slips at the cut.
 // B2 f1692–1722  On "to" the green pushes in to x 820 and shoves the "5"; the outline arrow draws across the seam;
 //                "14" rolls up from 5 (f1696–f1704); slips drop 2.8× as often and the belt runs 2.8× as fast.
-// C  f1723–1775  On "with" the board re-flows: the green block top right with "5 → 14"; "90%"; ten paper squares pop
-//                off one by one and "fewer errors" settles into the space; the tenth turns orange on "errors.".
-// H8 f1776–1784  The orange full stop grows into the orange field; the result line and the label stay on top, on
-//                exactly B8_END's pixels (shots.js), which b9 redraws on f1785.
+// C  f1723–1766  On "with" the board re-flows: the green block top right with "5 → 14"; "90%"; once the strip has left,
+//                ten paper squares land (f1728–f1733), then pop off one by one, and "fewer errors" settles into the space.
+// H8 f1767–1784  On "errors." the tenth square turns orange and from that frame it grows: a slow swell at first, then
+//                the orange field that takes the frame. The result line and the label stay on top, on exactly B8_END's
+//                pixels (shots.js) from f1776, which b9 redraws on f1785.
 import { clamp, lerp, put, setStyle } from "../lib.js";
 import { BASE, C, baseTop, box, field, fprog, frame, inCubic, inQuad, jolt, lockup, outCubic, outQuad, outQuint, outlineArrow, settle, slap } from "./kit.js";
 import { B8_END, H7, H8 } from "./shots.js";
@@ -30,8 +31,10 @@ const LANE2 = [[398, 39, "12,640.00"], [399, 41, "13,020.00"], [400, 36, "11,870
 const LANE1 = [[397, 33, "10,890.00"], [394, 38, "12,460.00"], [391, 43, "14,020.00"], [388, 35, "11,340.00"], [385, 40, "12,880.00"], [382, 45, "14,400.00"], [379, 37, "11,770.00"], [376, 42, "13,820.00"], [373, 34, "11,120.00"]];
 const LANE3 = [[396, 41, "13,410.00"], [393, 33, "10,720.00"], [390, 38, "12,270.00"], [387, 43, "13,800.00"], [384, 35, "11,160.00"], [381, 40, "13,200.00"], [378, 45, "14,760.00"], [375, 37, "12,060.00"], [372, 42, "13,610.00"]];
 
-// the ten error squares (§4.6): 58 px, bottoms on the baseline 960, left edges 980 + 74.33·i; nine pop, the tenth stays
-const SQ = 58, SQ_X = 980, SQ_PITCH = 74.33, SQ_TOP = 902;
+// the ten error squares (§4.6): 58 px, bottoms on the baseline 960, left edges 980 + 74.33·i; nine pop, the tenth stays.
+// They land from f1728, when the strip leaving on "with" has cleared their row (its top is at y 1017 by then), two a
+// frame so the row is whole on f1733 as before, each from 1.25× (SQ_S0)
+const SQ = 58, SQ_X = 980, SQ_PITCH = 74.33, SQ_TOP = 902, SQ_AT = 1728, SQ_STEP = 5 / 9, SQ_S0 = 1.25;
 const POPS = [1736, 1740, 1744, 1747, 1750, 1753, 1755, 1757, 1759];
 const POP_DX = [-40, 30, -60, 50, -30, 60, -50, 40, -20];
 const POP_DY = [-260, -300, -240, -320, -280, -260, -300, -240, -280];
@@ -81,8 +84,12 @@ function pop(t, at, { dx, dy, rot, grow = 1.3 }) {
   return { s: (1 + (grow - 1) * g) * (1 - fl), x: dx * fl, y: dy * fl, r: rot * fl };
 }
 
-/** The full stop's growth (§4.7): side·factor^(((f − a)/(b − a))²). */
-const grow = (t, a, b, side, factor) => side * factor ** (fprog(t, a, b) ** 2);
+/** The full stop's growth (§4.7): side·factor^e, e = 0.15u + 0.85u⁵ with u = (f − a)/(b − a): a steady slow swell
+ *  from the first frame (about 3.5% a frame) that runs into the take-over, and exactly side·factor on frame b. */
+const grow = (t, a, b, side, factor) => {
+  const u = fprog(t, a, b);
+  return side * factor ** (u >= 1 ? 1 : 0.15 * u + 0.85 * u ** 5);
+};
 
 /**
  * A big-number odometer (§4.5, §7): one overflow-hidden slot per wheel, from base − top·size to base + bottom·size, at
@@ -233,34 +240,37 @@ export function render(t) {
   // ---- C: the board's creep about (960, 540), f1732–f1776, then held at 1.02 ----
   const c = 1 + 0.02 * fprog(t, 1732, 1776);
   const cx = (x) => 960 + (x - 960) * c, cy = (y) => 540 + (y - 540) * c;
-  // the ten squares: a cascade on the re-flow (f1724–f1733); nine pop; the tenth turns orange on "errors." (f1767) and
-  // from f1776 the growth takes its place
+  // the ten squares: a cascade once the strip has cleared their row (f1728–f1733); nine pop; the tenth stays paper
+  // until "errors." (f1767), when the orange growth takes its place
+  const H8ON = f >= 1767 - 1e-6;
   sqs.forEach((e, i) => {
-    let s = slap(t, 1724 + i, 1.5, 2);
+    let s = slap(t, SQ_AT + SQ_STEP * i, SQ_S0, 2);
     let mv = { x: 0, y: 0, r: 0 };
     if (s != null && i < 9) {
       const pp = pop(t, POPS[i], { dx: POP_DX[i], dy: POP_DY[i], rot: POP_R[i] });
       if (!pp) s = null;
       else if (f >= POPS[i] - 1e-6) (s = pp.s), (mv = pp);
     }
-    const orange = i === 9 && f >= 1767 - 1e-6;
-    if (orange) s = slap(t, 1767, 1.3, 3);
-    if (s == null || f >= 1776 - 1e-6) return put(e, { o: 0 });
+    if (s == null || H8ON) return put(e, { o: 0 });
     setStyle(e, "left", px(cx(SQ_X + SQ_PITCH * i)));
     setStyle(e, "top", px(cy(SQ_TOP)));
     setStyle(e, "width", px(SQ * c));
     setStyle(e, "height", px(SQ * c));
-    setStyle(e, "background", orange ? C.orange : C.paper);
     put(e, { x: mv.x, y: mv.y, rz: mv.r, s });
   });
-  // H8: the orange full stop grows about its centre until it covers the frame on f1784 (under the line and the label)
-  if (f >= 1776 - 1e-6) {
-    const x0 = 960 + (SQ_X + SQ_PITCH * 9 + SQ / 2 - 960) * CREEP, y0 = 540 + (SQ_TOP + SQ / 2 - 540) * CREEP;
-    const side0 = SQ * CREEP;
-    const side = grow(t, 1776, 1784, side0, (2 * Math.max(x0, 1920 - x0, y0, 1080 - y0)) / side0);
+  // H8: on "errors." (f1767) the tenth square is the orange full stop, and it is already growing (it is never a still
+  // orange square): slowly at first, then until it covers the frame on f1784, under the line and the label. While it
+  // swells it keeps its left edge and its foot on the baseline, so its gap to "errors" holds; the take-over lets go of
+  // that corner (f1776–f1781) and ends about the square's centre. From f1776 c = CREEP, so f1784 stands where it
+  // always did.
+  if (H8ON) {
+    const x0 = cx(SQ_X + SQ_PITCH * 9 + SQ / 2), y0 = cy(SQ_TOP + SQ / 2);
+    const side0 = SQ * c;
+    const side = grow(t, 1766, 1784, side0, (2 * Math.max(x0, 1920 - x0, y0, 1080 - y0)) / side0);
+    const off = ((1 - fprog(t, 1775, 1781) ** 2) * (side - side0)) / 2;
     put(growSq, {});
-    setStyle(growSq, "left", px(x0 - side / 2));
-    setStyle(growSq, "top", px(y0 - side / 2));
+    setStyle(growSq, "left", px(x0 - side / 2 + off));
+    setStyle(growSq, "top", px(y0 - side / 2 - off));
     setStyle(growSq, "width", px(side));
     setStyle(growSq, "height", px(side));
   } else put(growSq, { o: 0 });

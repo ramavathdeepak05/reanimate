@@ -2,14 +2,15 @@
 // through it. Nobody tells you this. And nobody shows you what's underneath." (spec-r4.md §8.3, design-b4 S2–Y)
 // S2   f483–526  The dive lands (H3): Sales AI's dashboard (dash4) at 1:1, a landing jolt and a creep; the cursor
 //                comes in and darts to the sidebar.
-// S3   f527–550  Cut on "team": the sidebar at 1.75× as a kinetic list beside two framed crops of real hands on mice
-//                (r4-hunt in front, r4-click behind); a violet tooltip pill bridges the seam.
+// S3   f527–550  Cut on "team": the sidebar at 1.75× as a kinetic list beside one framed crop of a real hand on a mouse
+//                (r4-hunt); a violet tooltip pill bridges the seam.
 // S4   f551–572  Cut on the groove's downbeat: the wrong menu slaps open, full bleed at 1.9×.
 // S5   f573–619  Cut on "dashboard": a real finger jerking a mouse (r4-click) beside the Deals card at 1.6×; tab clicks
 //                on "click … through … it", then a sweep past the idle AI panel.
 // Hold f620–736  Cut to black on the downbeat (declared hold): "Nobody shows you what's / underneath." builds on its
 //                words; only the cursor is left, wiggling, drifting.
-// Lift f737–756  The cursor lifts the bottom-right corner as a stiff dog-ear; beat 5 shows under it.
+// Lift f737–756  The cursor lifts the bottom-right corner as a stiff dog-ear, one flat tone and no shadow; beat 5
+//                shows under it.
 // Yank f757–762  On the hit the whole black sheet is yanked off to the top left (b4 is drawn above b5).
 import { clamp, lerp, put, setStyle, show } from "../lib.js";
 import { C, baseTop, box, fprog, frame, inOut, inQuad, jolt, lockup, outCubic, outQuad, peeler2, riseEase, settle, slap, snapEase, tile, yank } from "./kit.js";
@@ -25,6 +26,7 @@ const A2 = [480, 540]; // S2's creep centre
 const C0 = [1920, 1080]; // the sheet's corner the cursor lifts
 const N = [-0.829, -0.559]; // and the direction it lifts in
 const G756 = [C0[0] + 400 * N[0], C0[1] + 400 * N[1]]; // the grip at f756, the yank's pivot
+const FLAP = "#2c2c2a"; // the back of the black sheet, one flat tone
 
 // ---------- b4-local: the cursor and its tracks (design-b4 §3.2, §7) ----------
 
@@ -125,7 +127,7 @@ const navAt = (x, y) => {
 
 // ---------- the scene ----------
 
-let s2, s3, s4, s5, yshadow, sheet, face, line1, line2, peel, cur, tipPill, backTile, frontTile, clickTile;
+let s2, s3, s4, s5, sheet, face, line1, line2, peel, cur, tipPill, frontTile, clickTile;
 
 /** A world group holding one dash4 (1920 x 1080 world px), placed with put() from transform-origin 0 0. */
 function dashWorld(parent, { under = false } = {}) {
@@ -148,12 +150,11 @@ export function init(root) {
   s2 = box(root, "b4-shot", 0, 0, 1920, 1080);
   s2.w = dashWorld(s2, { under: true });
 
-  // S3: ink; the sidebar panel (clip 0–1100); the back and front tiles; the tooltip pill across the seam
+  // S3: ink; the sidebar panel (clip 0–1100); the one tile; the tooltip pill across the seam
   s3 = box(root, "b4-shot b4-ink", 0, 0, 1920, 1080);
   const p3 = box(s3, "b4-clip", 0, 0, 1100, 1080);
   s3.w = dashWorld(p3);
-  backTile = tile(s3, "r4-click", { x: 1380, y: 130, w: 360, h: 270, radius: 24, size: [600, 660], focus: [0.5, 0.45], start: 527 / 30, offset: 48 / 30 });
-  frontTile = tile(s3, "r4-hunt", { x: 1180, y: 320, w: 620, h: 520, radius: 24, size: [620, 520], start: 527 / 30 });
+  frontTile = tile(s3, "r4-hunt", { x: 1180, y: 280, w: 620, h: 520, radius: 24, size: [620, 520], start: 527 / 30 }); // alone, centred on y 540
   tipPill = box(s3, "b4-tip", 572, 666, null, 72, `${LOCK}Forecasts · ask an admin for access`);
   tipPill.dataset.bridge = "";
 
@@ -168,18 +169,18 @@ export function init(root) {
   const p5 = box(s5, "b4-clip", 880, 0, 1040, 1080);
   s5.w = dashWorld(p5);
 
-  // the black sheet (hold, lift, yank): its shadow, its face with the line, the peel's layer and the one cursor, which
-  // also points through S2–S5 (it is the top layer from f490)
-  yshadow = box(root, "b4-yshadow", 0, 0, 1920, 1080);
+  // the black sheet (hold, lift, yank): its face with the line, the peel's layer and the one cursor, which also points
+  // through S2–S5 (it is the top layer from f490). Neither the flap nor the yank casts a shadow on beat 5.
   sheet = box(root, "b4-sheet", 0, 0, 1920, 1080);
   face = box(sheet, "b4-face", 0, 0, 1920, 1080);
   line1 = lockup(face, "Nobody shows you what's", { size: 104, color: C.paper, x: 120, y: baseTop(104, 600) });
   // "underneath." drops a line to start under "what's" (its measured left edge)
   line2 = lockup(face, "underneath.", { size: 104, color: C.paper, x: 120 + line1.words[3].mask.offsetLeft, y: baseTop(104, 718) });
   const layer = box(sheet, "b4-peel", 0, 0, 1920, 1080);
+  // the flap's back is one flat tone (two equal stops), with no lit edge and no cast shadow (alpha 0)
   peel = peeler2(face, 1920, 1080, {
-    layer, stiff: 0.9, back: "#2c2c2a", backStops: [["#262624", 0], ["#2c2c2a", "55%"], ["#3b3b38", "100%"]],
-    edge: "rgb(255 255 255 / 0.34)", edgeW: 2, light: [0.6, 0.8], alpha: 0.34, castO: (d) => 10 + 0.04 * d, castB: [16, 16], foot: [24, 0.18], margin: 0.5,
+    layer, stiff: 0.9, back: FLAP, backStops: [[FLAP, 0], [FLAP, "100%"]],
+    edgeW: 0, alpha: 0, castO: [0, 0], castB: [0, 0], margin: 0.5,
   });
   cur = cursor(sheet);
 }
@@ -201,9 +202,9 @@ export function render(t) {
   // the lift (f737–f756) and the yank (f757–f762); identity before
   const d = f < 737 ? 0 : 400 * snapEase(fprog(t, 737, 756));
   const tipAt = [C0[0] + 0.95 * d * N[0], C0[1] + 0.95 * d * N[1]]; // the stiff flap's tip: m + 0.9·(G − m)
-  peel(C0, [C0[0] + d * N[0], C0[1] + d * N[1]], undefined, { foot: f < 757 });
+  peel(C0, [C0[0] + d * N[0], C0[1] + d * N[1]], undefined, { foot: false });
   if (f >= 737) cur.set(tipAt[0], tipAt[1]);
-  yank(sheet, t, 756, 762, G756, { dx: -2300, dy: -1400, rot: -9, grow: 0.05, shadow: yshadow });
+  yank(sheet, t, 756, 762, G756, { dx: -2300, dy: -1400, rot: -9, grow: 0.05 });
 }
 
 function renderS2(t, f) {
@@ -233,7 +234,6 @@ function renderS3(t, f) {
   const k = 1.75 + 0.03 * fprog(t, 527, 551), c = k / 1.75;
   const tx = 300 * (1 - c) - k * 0, ty = 540 * (1 - c) - k * 18;
   put(s3.w.el, { x: tx, y: ty, s: k });
-  backTile.frame(t);
   frontTile.frame(t);
   const sc = slap(t, 541, 1.08, 2); // "Forecasts · ask an admin for access", about its left centre
   put(tipPill, { o: sc == null ? 0 : 1, s: sc ?? 1 });
