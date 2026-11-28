@@ -41,6 +41,16 @@ Fitted tracks are in `assets/konect/music2/`.
   -14 LUFS with a -1 dBTP ceiling. It writes a WAV master, a JSON report and, with `--picture`, the film.
 - `verify.ts`: two listening models transcribe a finished mix and report any scripted word that is missing or masked.
 
+## A shorter cut
+
+For a cut of the film (`src/konect/cuts.js`, `scripts/konect-cut.ts <name> --json cut.json`), the same tools take the cut's timeline:
+
+1. `timeline.ts cut.json tl0.json`: the cut's lines (`CUT45` in `lines.ts`), each line's anchors (a spoken word and the on-screen moment it belongs to), first-guess starts and slots, the final hit's time and the black hold's range.
+2. `voset.ts <en|hi> <voice> 7 --timeline tl0.json [--plain]`: several takes of every line, each checked word for word; all takes are listed in `takes.json`. `--plain` repeats the first film's American voice (a prebuilt voice, no direction).
+3. `place.py tl0.json <en|hi> <voice_dir> tl.json --best-take`: locates the anchored words in every take with the forced aligner (`scripts/konect-align.py`), keeps for each line the word-perfect take whose own rhythm fits the picture best, and starts each line where its anchored words meet their on-screen text. It prints how far each word is from its picture.
+4. `fit.py track.mp3 out.wav --timeline tl.json`: the final hit at the cut's hit time, the filter dip over the cut's hold, and an echo tail after the hit so the music does not stop under the last words.
+5. `mix.py <voice_dir> out.wav <prefix> --timeline tl.json --picture <cut>.mp4`, then `srt.ts tl.json out.srt` for subtitles.
+
 ## Limits
 
 Nobody who made this could hear it. Choices between voices and between tracks were made by listening models and by

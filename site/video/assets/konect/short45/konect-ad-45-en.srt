@@ -1,0 +1,71 @@
+1
+00:00:00,474 --> 00:00:02,615
+That AI tool you pay for every month?
+
+2
+00:00:02,635 --> 00:00:03,783
+Check what's inside.
+
+3
+00:00:04,103 --> 00:00:06,761
+Same three AI models. New logo.
+
+4
+00:00:07,227 --> 00:00:10,910
+They rent it. Rebrand it. And bill you.
+
+5
+00:00:10,930 --> 00:00:11,764
+Per seat.
+
+6
+00:00:11,824 --> 00:00:14,706
+And nobody shows you what's underneath.
+
+7
+00:00:15,280 --> 00:00:16,775
+Konect has no dashboard.
+
+8
+00:00:16,795 --> 00:00:20,501
+Same AI, connected straight to
+the systems you already run.
+
+9
+00:00:20,561 --> 00:00:21,903
+It's a managed service.
+
+10
+00:00:21,923 --> 00:00:23,799
+We build it and keep it running.
+
+11
+00:00:23,819 --> 00:00:27,235
+Your team types what they need,
+and approves what matters.
+
+12
+00:00:27,778 --> 00:00:30,618
+One price per person,
+with the AI included.
+
+13
+00:00:30,638 --> 00:00:32,879
+And nearly three times the output.
+
+14
+00:00:33,680 --> 00:00:37,367
+One client's team:
+five batches per person to fourteen,
+
+15
+00:00:37,387 --> 00:00:39,591
+with ninety percent fewer errors.
+
+16
+00:00:39,940 --> 00:00:41,865
+Stop paying for wrappers.
+
+17
+00:00:41,885 --> 00:00:43,265
+Konect, by QUAICU.

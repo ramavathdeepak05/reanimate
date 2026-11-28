@@ -1,0 +1,70 @@
+1
+00:00:00,506 --> 00:00:02,379
+Aapka woh monthly AI tool?
+
+2
+00:00:02,399 --> 00:00:03,836
+Check what's inside.
+
+3
+00:00:04,083 --> 00:00:06,730
+Same AI models. Bas, new logo.
+
+4
+00:00:07,071 --> 00:00:09,219
+They rent it. Rebrand it.
+
+5
+00:00:09,239 --> 00:00:11,993
+Aapko bill karte hain. Per seat.
+
+6
+00:00:12,053 --> 00:00:14,503
+And nobody shows you what's underneath.
+
+7
+00:00:15,487 --> 00:00:17,389
+Konect mein dashboard nahi.
+
+8
+00:00:17,409 --> 00:00:20,449
+Same AI, seedha aapke
+systems se connected.
+
+9
+00:00:20,788 --> 00:00:22,308
+Yeh managed service hai.
+
+10
+00:00:22,328 --> 00:00:24,169
+Hum build aur run karte hain.
+
+11
+00:00:24,189 --> 00:00:27,185
+Team type karti hai,
+and approves what matters.
+
+12
+00:00:28,009 --> 00:00:30,467
+One price per person, AI included.
+
+13
+00:00:30,487 --> 00:00:32,944
+Aur nearly three times the output.
+
+14
+00:00:33,641 --> 00:00:37,315
+Ek client ki team:
+five batches per person se fourteen,
+
+15
+00:00:37,335 --> 00:00:39,531
+with ninety percent fewer errors.
+
+16
+00:00:39,734 --> 00:00:41,863
+Stop paying for wrappers.
+
+17
+00:00:41,883 --> 00:00:43,411
+Konect, by QUAICU.

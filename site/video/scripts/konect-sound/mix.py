@@ -1,6 +1,8 @@
 """The Konect ad's mix: nine voice lines + a music bed already on the film's grid -> a stereo master and a muxed film.
 
-    python mix.py <voice_dir> <music.wav> <out_prefix> [--picture silent.mp4] [--vmr 11] [--lufs -14]
+    python mix.py <voice_dir> <music.wav> <out_prefix> [--picture silent.mp4] [--vmr 11] [--lufs -14] [--timeline tl.json]
+
+--timeline: for a shorter cut, a JSON with `starts`, `slots` and `dur` (place.py writes it); the default is the 65 s film.
 
 voice_dir holds 01.wav ... 09.wav (or .flac). Writes <out_prefix>.wav (48 kHz stereo master), <out_prefix>.json (what
 was measured) and, with --picture, <out_prefix>.mp4 (the video stream copied, AAC 256 kb/s).
@@ -89,14 +91,19 @@ def run(args):
 
 
 def main():
+    global STARTS, SLOTS, DUR
     vdir, music, prefix = sys.argv[1], sys.argv[2], sys.argv[3]
+    tl_file = arg("--timeline", "")
+    if tl_file:
+        tl = json.load(open(tl_file))
+        STARTS, SLOTS, DUR = tl["starts"], tl["slots"], float(tl["dur"])
     picture = arg("--picture", "")
     vmr_target = arg("--vmr", 11.0)
     lufs = arg("--lufs", -14.0)
     tmp = tempfile.mkdtemp(prefix="konect-mix-")
     report = {"voice_dir": vdir, "music": music, "lines": []}
     files = []
-    for i in range(9):
+    for i in range(len(STARTS)):
         src = next(p for p in (f"{vdir}/{i + 1:02d}.wav", f"{vdir}/{i + 1:02d}.flac") if os.path.exists(p))
         y, sr = librosa.load(src, sr=SR, mono=True)
         y = trim(y, SR)
@@ -145,7 +152,9 @@ def main():
         speaking = fv > fv.max() - 18
         gaps = ~speaking
         t = np.arange(len(fv)) * 0.4
-        return float(np.median(fv[speaking] - fm[speaking])), float(np.median(fm[gaps & (t > 1) & (t < 62)]) - np.median(fm[speaking])), [round(float(np.median((fv - fm)[speaking & (t >= a) & (t < b)])), 1) for a, b in [(0, 9.2), (9.2, 20.6), (25.2, 43.5), (43.5, 59.5), (59.5, 65)]]
+        fifths = [(DUR * k / 5, DUR * (k + 1) / 5) for k in range(5)] if tl_file else [(0, 9.2), (9.2, 20.6), (25.2, 43.5), (43.5, 59.5), (59.5, 65)]
+        per = [round(float(np.median((fv - fm)[speaking & (t >= a) & (t < b)])), 1) if (speaking & (t >= a) & (t < b)).any() else None for a, b in fifths]
+        return float(np.median(fv[speaking] - fm[speaking])), float(np.median(fm[gaps & (t > 1) & (t < DUR - 3)]) - np.median(fm[speaking])), per
 
     music_db = -12.0
     for _ in range(3):
@@ -172,4 +181,5 @@ def main():
     print(json.dumps(report))
 
 
-main()
+if __name__ == "__main__":
+    main()

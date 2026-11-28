@@ -7,7 +7,9 @@
 //     frame it shows on each film frame (the same clip frame on two film frames running is a repeat);
 //   - the first film frame on which each word of display type (kit lockup: .k-type .k-w > span) is visible.
 //
-//   bun video/scripts/konect-audit.ts [--from 0 --to 65] [--query scenes=b3,b4] [--grid 40] [--json out.json]
+//   bun video/scripts/konect-audit.ts [--from 0 --to 65] [--query scenes=b3,b4] [--cut short45] [--grid 40] [--json out.json]
+// --cut: audit a shorter cut (src/konect/cuts.js): the page is opened with ?cut=<name>, the end is the cut's own, and
+//        the per-beat table uses the cut's frames.
 //
 // It needs the prepared clips' manifest (video/clips/konect.json) but loads no clip frame to completion: frames are
 // drawn without waiting for images to decode, so a whole-film pass takes about a minute.
@@ -16,15 +18,20 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { SITE, serve } from "./serve";
+import { CUTS, compile } from "../src/konect/cuts.js";
 
 const { values: a } = parseArgs({
-  options: { from: { type: "string", default: "0" }, to: { type: "string", default: "65" }, query: { type: "string" }, grid: { type: "string", default: "40" }, json: { type: "string" }, port: { type: "string", default: "4796" } },
+  options: { from: { type: "string", default: "0" }, to: { type: "string" }, query: { type: "string" }, cut: { type: "string" }, grid: { type: "string", default: "40" }, json: { type: "string" }, port: { type: "string", default: "4796" } },
 });
 const FPS = 30;
-const first = Math.round(Number(a.from) * FPS), last = Math.round(Number(a.to) * FPS); // [first, last)
+if (a.cut && !CUTS[a.cut]) throw new Error(`cut: one of ${Object.keys(CUTS).join(", ")}`);
+const cut = a.cut ? compile(CUTS[a.cut]) : null;
+const END = cut ? cut.map.length : 1950;
+const first = Math.round(Number(a.from) * FPS), last = a.to ? Math.round(Number(a.to) * FPS) : END; // [first, last)
+if (cut) a.query = `cut=${a.cut}${a.query ? `&${a.query}` : ""}`;
 const manifest: Record<string, { size: [number, number]; frames: number }> = JSON.parse(readFileSync(join(SITE, "video", "clips", "konect.json"), "utf8"));
 // the beats' first frames (spec: a scene is drawn while from <= t < to), for the per-beat table
-const BEATS: [string, number][] = [["b1", 0], ["b2", 148], ["b3", 277], ["b4", 483], ["b5", 757], ["b6", 963], ["b7", 1305], ["b8", 1580], ["b9", 1785], ["end", 1950]];
+const BEATS: [string, number][] = ([["b1", 0], ["b2", 148], ["b3", 277], ["b4", 483], ["b5", 757], ["b6", 963], ["b7", 1305], ["b8", 1580], ["b9", 1785], ["end", 1950]] as [string, number][]).map(([n, f]) => [n, cut ? Math.min(END, cut.outOf(f)) : f]);
 
 const server = await serve(Number(a.port));
 const browser = await chromium.launch({ args: ["--font-render-hinting=none"] });

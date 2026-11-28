@@ -48,6 +48,18 @@ The voiceover is nine lines in `assets/konect/vo/`, and `src/konect/vo.js` says 
 
 The chat at 33–44 s is drawn, not filmed. The player is at `/video/konect.html` on `serve.ts` (it has no sound).
 
+### A shorter cut
+
+`konect.html?cut=short45` plays a 44-second cut of the same scenes. Nothing is redrawn: `src/konect/cuts.js` lists, as segments of the 65 s film, which source frame each frame of the cut shows (some ranges are skipped, a few continuous passages step at 2× or 3×), and the stage draws through that table. So a frame of the cut is exactly a frame of the full film.
+
+```sh
+bun video/scripts/konect-cut.ts short45 --json cut.json          # the cut's timeline, and whether its rules hold
+bun video/scripts/render.ts --page konect.html --query cut=short45 --tag short45 --scale 2 --tune film
+bun video/scripts/konect-audit.ts --cut short45                  # footage share, clip scale, word frames
+```
+
+`konect-cut.ts` checks that speed windows show their first and last frames, that hand-over frames stay neighbours, and that the frames removed before each cut that sits on the music are a whole number of half-beats, so the 105 BPM grid still holds. The cut's voice lines, their placed start times, its subtitles and its music are in `assets/konect/short45/`, `assets/konect/vo2/short45-*` and `assets/konect/music2/`; `scripts/konect-sound/README.md` says how they are made.
+
 ## Edit it
 
 ```sh
