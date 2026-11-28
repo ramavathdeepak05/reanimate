@@ -1,1 +1,13 @@
 /* Beat 9 (builder C): b9-local rules only, every class prefixed .b9-. Shared rules are frozen in konect.css. */
+.b9-box { position: absolute; left: 0; top: 0; }
+.b9-face { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #e15a3b; }
+
+/* the product pill bridging the window's bottom edge (design-b9 §4.5; round4/mock-b9/mock.html's .b9-pill) */
+.b9-pill { position: absolute; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 24px 0 18px; box-sizing: border-box; border-radius: 28px; background: #0a0a0a; color: #fafaf7; font: 500 26px/1 "Geist", sans-serif; letter-spacing: -0.02em; white-space: nowrap; }
+.b9-pill em { font: 500 22px/1 "JetBrains Mono", monospace; font-style: normal; letter-spacing: 0.02em; color: #e15a3b; margin-left: 6px; }
+
+/* the end card (design-b9 §4.8): the Konect lockup and the by-line pill on the ink/green seam (mock-b9's .b9-wm, .b9-tag) */
+.b9-icon { position: absolute; display: block; }
+.b9-wm { position: absolute; font: 500 250px/1 "Space Grotesk", sans-serif; letter-spacing: -0.045em; color: #fafaf7; white-space: nowrap; }
+.b9-by { position: absolute; display: flex; align-items: center; gap: 18px; height: 72px; padding: 0 30px 0 26px; box-sizing: border-box; border-radius: 36px; background: #fafaf7; color: #0a0a0a; font: 500 40px/1 "JetBrains Mono", monospace; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
+.b9-by i { width: 14px; height: 14px; background: #0a0a0a; flex: none; }

@@ -1,1 +1,19 @@
 /* Beat 8 (builder C): b8-local rules only, every class prefixed .b8-. Shared rules are frozen in konect.css. */
+.b8-box, .b8-green, .b8-grow { position: absolute; left: 0; top: 0; }
+.b8-green { background: #008746; }
+.b8-grow { background: #e15a3b; }
+
+/* a batch slip, 660 x 240 design px: paper, radius 0, mono (design-b8 §4.3; round4/mock-b8/mock.html's .b8-slip) */
+.b8-slip { position: absolute; left: 0; top: 0; width: 660px; height: 240px; background: #fafaf7; color: #0a0a0a; font-family: "JetBrains Mono", monospace; font-weight: 500; transform-origin: 50% 50%; box-shadow: 0 4px 8px rgb(0 0 0 / 0.16); }
+.b8-slip b { position: absolute; left: 44px; top: 46px; font-size: 54px; line-height: 1; letter-spacing: 0.06em; font-weight: 600; white-space: nowrap; }
+.b8-slip span { position: absolute; left: 44px; top: 152px; font-size: 32px; line-height: 1; letter-spacing: 0.02em; color: rgb(10 10 10 / 0.62); white-space: nowrap; }
+.b8-slip em { position: absolute; right: 44px; top: 52px; font-size: 34px; line-height: 1; letter-spacing: 0.12em; font-style: normal; white-space: nowrap; display: flex; align-items: center; gap: 14px; }
+.b8-slip em i { display: block; width: 22px; height: 22px; background: #0a0a0a; }
+.b8-slip hr { position: absolute; left: 44px; right: 44px; top: 116px; margin: 0; border: 0; height: 3px; background: rgb(10 10 10 / 0.14); }
+
+/* the "14" odometer: one overflow-hidden slot per wheel, a strip of paper digits in each */
+.b8-slot { position: absolute; overflow: hidden; }
+.b8-digit { color: #fafaf7; }
+
+/* the ten error squares */
+.b8-sq { position: absolute; left: 0; top: 0; background: #fafaf7; }
