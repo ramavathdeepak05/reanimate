@@ -5,12 +5,13 @@
 //              (f766), a toggle flips (f770).
 // S2 f774–824  On "Konect" the chat card lands with its green slab (the film's first green) and shoves CRM and the
 //              Inbox aside; Export is dismissed on "no" (f791); Sales AI drops off the frame on "dashboard." (f798).
-// S3 f825–894  From the downbeat, one window a beat lifts, folds in half twice as a stiff sheet and drops into the
-//              card as a row; the real hand (r4-thumb) is uncovered underneath.
+// S3 f825–894  From the downbeat, one window a beat lifts, folds in half twice as a stiff sheet (away from us, so its
+//              own face, title bar and name stay in view: never a blank back) and drops into the card as a row; the
+//              real hand (r4-thumb) is uncovered underneath.
 // S4 f895–962  Cut on "connected" to paper: the tile, "All of this → one chat.", the rows ripple to CONNECTED, fold
 //              into one line, and the first message types in. line5() is exported for b6, which redraws the line.
 import { clamp, mix, put, setStyle } from "../lib.js";
-import { C, arrow, baseTop, box, caretOn, field, fprog, frame, inOut, inQuad, jolt, label, lockup, outCubic, outQuint, riseEase, settle, slap, tile, typedChars, typedWords, zoom } from "./kit.js";
+import { C, baseTop, box, caretOn, field, fprog, frame, inOut, inQuad, jolt, label, lockup, outCubic, outQuint, outlineArrow, riseEase, settle, slap, tile, typedChars, typedWords, zoom } from "./kit.js";
 import { H5 } from "./shots.js";
 import { chat5 } from "./ui.js";
 
@@ -41,15 +42,21 @@ function body(key, final) {
 const winHTML = (wd, final = false) => `<header><i></i><i></i><i></i><b>${wd.title}</b></header><div class="k-win-body">${body(wd.key, final)}</div>`;
 
 // back to front. at: screen top-left at f757; creep: px per frame until the window leaves; shove: on "Konect"
-// (f774–f778); fold: the frame its lift starts (S3), landing as chat row `row` 17 frames later
+// (f774–f778); fold: the frame its lift starts (S3), landing as chat row `row` 17 frames later; cx, cy: where its two
+// creases run (design px; half-way unless given), set between columns and rows so that a crease cuts no word and the
+// packet (the window's top-left cx × cy) holds the whole title and whole rows.
+// The cluster is placed so that the frame's edges cut no word either: the top row's title bars are whole just inside
+// the top edge (also while they lift and fold; they creep sideways only), the Admin panel's rows start inside the left
+// edge, the bottom row runs off the bottom (the edge falls between the Inbox's second and third mail), and the Inbox
+// is narrow enough to stop short of the chat card, whose foot (y 970) it would otherwise show under.
 const WINS = [
-  { key: "sheet", title: "Batches.xlsx", w: 640, h: 400, at: [-120, -60], creep: [-0.15, -0.1], fold: 860, row: 2 },
-  { key: "crm", title: "CRM · Accounts", w: 620, h: 380, at: [450, -40], creep: [0.12, -0.08], shove: [-160, 0], fold: 825, row: 0 },
-  { key: "admin", title: "Admin panel · Permissions", w: 560, h: 360, at: [-60, 520], creep: [-0.12, 0.1], fold: 843, row: 1 },
-  { key: "sales", title: "Sales AI · Overview", w: 600, h: 370, at: [520, 330], creep: [0.1, 0.12] },
-  { key: "email", title: "Inbox", w: 580, h: 360, at: [1180, 560], creep: [0.15, 0.1], shove: [-600, -40], fold: 877, row: 3 },
-  { key: "export", title: "Export", w: 460, h: 300, at: [880, 420], creep: [0, -0.06] },
-];
+  { key: "sheet", title: "Batches.xlsx", w: 640, h: 400, at: [-100, 0], creep: [-0.15, 0], fold: 860, row: 2, cx: 350, cy: 216 },
+  { key: "crm", title: "CRM · Accounts", w: 620, h: 380, at: [450, -4], creep: [0.12, 0], shove: [-160, 0], fold: 825, row: 0, cy: 213 },
+  { key: "admin", title: "Admin panel · Permissions", w: 560, h: 360, at: [0, 560], creep: [-0.12, 0.1], fold: 843, row: 1, cx: 374, cy: 212 },
+  { key: "sales", title: "Sales AI · Overview", w: 600, h: 370, at: [600, 364], creep: [0.1, 0.12] },
+  { key: "email", title: "Inbox", w: 440, h: 360, at: [1290, 638], creep: [0.06, 0.1], shove: [-732, 0], fold: 877, row: 3, cx: 284 },
+  { key: "export", title: "Export", w: 560, h: 300, at: [880, 454], creep: [0, -0.06] }, // wide enough to cover the Inbox's first mail
+].map((wd) => ({ cx: wd.w / 2, cy: wd.h / 2, ...wd }));
 const LANDS = [842, 860, 877, 894]; // row i lands on fold + 17
 const RIPPLE = [895, 899, 903, 907]; // "connected": each marker turns green
 const CROWD_O = [960, 540]; // the crowd's slow scale 1 → 1.006 (f737–f824) is about the frame's centre
@@ -64,53 +71,52 @@ function spot(o, t) {
 /** The window's centre on screen, with the crowd at scale K about the frame's centre. */
 const centre = (o, [x, y], K) => [CROWD_O[0] + K * (x + (K15 * o.w) / 2 - CROWD_O[0]), CROWD_O[1] + K * (y + (K15 * o.h) / 2 - CROWD_O[1])];
 
+const RING = 2; // the window's outer ring (.k-win's box-shadow), kept on a part's free sides
 /**
- * The fold (design-b5 §3.4, b5-local fold2): the window's left half stays; the right half turns over the vertical
- * crease (rotateY 0 → −180°) toward the viewer; then the packet's bottom half turns over its horizontal crease (rotateX
- * 0 → 180°). Every moving part is a flat element with perspective() in its own transform, its origin on the crease's
- * midpoint, so the vanishing point sits there and nothing depends on 3D sorting: past 90° a part is swapped for its
- * back face, drawn mirrored on the other side of the crease. Back faces are the neutral gradient from the crease.
+ * One flat piece of a window: the rect (x, y, ww, hh2) of a copy of it (its final state), clipped. `at` puts the
+ * piece's top-left somewhere else than (x, y); creaseR / creaseB draw the 3 px crease line inside its right / bottom
+ * edge, where the sheet is folded.
+ */
+function part(parent, wd, x, y, ww, hh2, { at = [x, y], creaseR = false, creaseB = false } = {}) {
+  const { w, h } = wd;
+  const l = x === 0 ? RING : 0, t = y === 0 ? RING : 0, r = x + ww === w ? RING : 0, b = y + hh2 === h ? RING : 0;
+  const e = box(parent, "b5-half", at[0] - l, at[1] - t, ww + l + r, hh2 + t + b);
+  box(e, "k-win b5-copy", l - x, t - y, w, h, winHTML(wd, true));
+  if (creaseR) box(e, "b5-crease", l + ww - 3, t, 3, hh2);
+  if (creaseB) box(e, "b5-crease", l, t + hh2 - 3, ww, 3);
+  return e;
+}
+
+/**
+ * The fold (design-b5 §3.4, b5-local fold2), turned away from us so that only the window's own face is ever seen: no
+ * back, no shading. The left part stays while the right part swings back about the vertical crease (x = cx) until it
+ * is edge-on and gone behind it; then the packet's top part stays while its bottom part swings back about the
+ * horizontal crease (y = cy). What is left is the window's top-left cx × cy, title bar and name on it: the packet
+ * that drops into the card. The parts that swing are the smaller ones, so they hide wholly behind. Every moving part
+ * is a flat clip of the window with perspective() in its own transform and its origin on the crease's midpoint, so the
+ * vanishing point sits there and nothing depends on 3D sorting.
  */
 function fold2(wrap, wd) {
-  const { w, h } = wd;
-  const hw = w / 2, hh = h / 2;
-  const half = (x, y, ww, hh2, sx, sy) => {
-    const e = box(wrap, "b5-half", x, y, ww, hh2);
-    box(e, "k-win b5-copy", sx, sy, w, h, winHTML(wd, true));
-    return e;
-  };
-  const RING = 2; // the halves keep the window's outer 2 px ring on their free sides
-  const L = half(-RING, -RING, hw + RING, h + 2 * RING, RING, RING);
-  box(L, "b5-crease", RING + hw - 3, RING, 3, h);
-  const Rf = half(hw, -RING, hw + RING, h + 2 * RING, -hw, RING);
+  const { w, h, cx, cy } = wd;
+  const L = part(wrap, wd, 0, 0, cx, h, { creaseR: true });
+  const Rf = part(wrap, wd, cx, 0, w - cx, h);
   Rf.style.transformOrigin = "0 50%";
-  const back = (x, y, ww, hh2, dir, edges, radius, origin) => {
-    const e = box(wrap, `b5-back b5-back--${dir}`, x, y, ww, hh2);
-    e.style.borderRadius = radius;
-    e.style.boxShadow = edges.map((s) => `inset ${{ t: "0 2px", b: "0 -2px", l: "2px 0", r: "-2px 0" }[s]} 0 0 rgb(10 10 10 / 0.1)`).join(", ");
-    if (origin) e.style.transformOrigin = origin;
-    return e;
-  };
-  // the right half's back, seen once it has turned past 90°: on the left of the crease, darkest at the crease
-  const Rb = back(0, 0, hw, h, "r", ["t", "b", "l", "r"], "14px 0 0 14px", "100% 50%");
-  // fold 2: the packet's top quarter stays; the bottom quarter turns up over the horizontal crease
-  const Top = back(0, 0, hw, hh, "r", ["t", "l", "r"], "14px 0 0 0");
-  const Bf = back(0, hh, hw, hh, "r", ["b", "l", "r"], "0 0 0 14px", "50% 0");
-  const Bb = back(0, 0, hw, hh, "b", ["t", "b", "l", "r"], "14px 0 0 0", "50% 100%");
-  const parts = [L, Rf, Rb, Top, Bf, Bb];
+  const Top = part(wrap, wd, 0, 0, cx, cy, { creaseR: true, creaseB: true });
+  const Bf = part(wrap, wd, 0, cy, cx, h - cy, { creaseR: true });
+  Bf.style.transformOrigin = "50% 0";
+  const parts = [L, Rf, Top, Bf];
+  // the angle at which a swinging part is foreshortened to 1 − p of its size, so its edge closes at the eased rate
+  const swing = (p) => (Math.acos(1 - clamp(p)) * 180) / Math.PI;
   return {
     parts,
     /** p1, p2: the two folds' eased progress (0..1); persp: the perspective in the window's local px */
     set(p1, p2, persp) {
       const P = `perspective(${persp.toFixed(2)}px)`;
-      const a1 = 180 * p1, a2 = 180 * p2;
       const fold1 = p2 <= 0;
       put(L, { o: fold1 ? 1 : 0 });
-      put(Rf, { o: fold1 && a1 <= 90 ? 1 : 0, raw: `${P} rotateY(${(-a1).toFixed(3)}deg)` });
-      put(Rb, { o: fold1 && a1 > 90 ? 1 : 0, raw: `${P} rotateY(${(180 - a1).toFixed(3)}deg)` });
+      put(Rf, { o: fold1 && p1 < 1 ? 1 : 0, raw: `${P} rotateY(${swing(p1).toFixed(3)}deg)` });
       put(Top, { o: fold1 ? 0 : 1 });
-      put(Bf, { o: !fold1 && a2 <= 90 ? 1 : 0, raw: `${P} rotateX(${a2.toFixed(3)}deg)` });
-      put(Bb, { o: !fold1 && a2 > 90 ? 1 : 0, raw: `${P} rotateX(${(a2 - 180).toFixed(3)}deg)` });
+      put(Bf, { o: !fold1 && p2 < 1 ? 1 : 0, raw: `${P} rotateX(${(-swing(p2)).toFixed(3)}deg)` });
     },
     hide() {
       for (const e of parts) put(e, { o: 0 });
@@ -129,22 +135,16 @@ function arcTo(p, P0, P1, { lift = 160 } = {}) {
 
 /**
  * "All of this → one chat." (spec-r4.md §8.4.7): Space Grotesk 360, 88 px, ink, baseline 880 (baseTop); "All of this"
- * from x 120, the kit arrow 512.4 → 624.4 at y 856.6 (stroke 7, head 1.16), "one chat." from x 649. render(t) settles
- * "All of this" on f895, draws the arrow f899–f905, settles "one chat." on f907 and creeps the block y −6 over
+ * from x 120, the film's outline arrow (kit outlineArrow, as b2's, b8's and b9's) from 512.4 to its tip at 624.4 on
+ * y 856.6, scaled to the 88 px line (k 0.846: b9's arrow beside 104 px type is k 1), "one chat." from x 649. render(t)
+ * settles "All of this" on f895, draws the arrow f899–f905, settles "one chat." on f907 and creeps the block y −6 over
  * f895–f962. b6 draws it at its f962 position with render(962 / 30).
  */
 export function line5(root) {
   const block = box(root, "b5-line", 0, 0);
   const top = baseTop(88, 880);
   const a = lockup(block, "All of this", { size: 88, color: C.ink, x: 120, y: top });
-  const ar = arrow(block, 512.4, 856.6, 624.4, 856.6, { stroke: 7, color: C.ink, head: 1.16 });
-  // kit arrow(): each path's dash gap equals its dash, so while a path is fully hidden a zero-length dash sits at its
-  // end and its square cap shows as a dot (the chevron's, f899–f900). A gap longer than the path changes no drawn
-  // frame and removes the dot.
-  for (const p of ar.el.querySelectorAll("path")) {
-    const L = parseFloat(p.style.strokeDasharray);
-    p.style.strokeDasharray = `${L} ${L + 40}`;
-  }
+  const ar = outlineArrow(block, 624.4, 856.6, { color: C.ink, stroke: 2.5, k: 88 / 104, dir: 1, tail: 512.4 });
   const b = lockup(block, "one chat.", { size: 88, color: C.ink, x: 649, y: top });
   return {
     el: block, a, b, arrow: ar,
@@ -189,14 +189,15 @@ export function init(root) {
     return o;
   });
   line = line5(root);
-  chat = chat5(root, { x: 1240, y: 190, w: 500, h: 890 });
-  // the packets drop into the card: above it, in screen px
+  chat = chat5(root, { x: 1240, y: 190, w: 500, h: 780 }); // y 190–970, the composer at y 840–936 (b6 takes it from there)
+  // the packets drop into the card: above it, in screen px. Each is the window's top-left cx × cy, as fold 2 leaves
+  // it (its title bar and name on it), placed and scaled about its own centre
   const layer = box(root, "b5-layer", 0, 0);
   drops = {};
   for (const o of wins) if (o.fold) {
-    const e = box(layer, "b5-back b5-back--b b5-drop", -o.w / 4, -o.h / 4, o.w / 2, o.h / 2);
-    e.style.borderRadius = "14px 0 0 0";
-    e.style.boxShadow = "inset 0 0 0 2px rgb(10 10 10 / 0.1)";
+    const e = part(layer, o, 0, 0, o.cx, o.cy, { at: [-o.cx / 2, -o.cy / 2], creaseR: true, creaseB: true });
+    e.classList.add("b5-win"); // the copy's b5 rules hang off .b5-win
+    e.style.transformOrigin = `${RING + o.cx / 2}px ${RING + o.cy / 2}px`;
     drops[o.key] = e;
   }
   tag = label(root, "Illustration", { x: 1800, y: 96, color: C.paper, align: "right" });
@@ -275,15 +276,15 @@ export function render(t) {
       put(e, { o: 0 });
       continue;
     }
-    // the packet is the window's top-left quarter, lifted 1.03: its centre and width where fold 2 left it (s + 11)
+    // the packet is the window's top-left cx × cy, lifted 1.03: its centre and width where fold 2 left it (s + 11)
     const t0 = (s + 11) / 30;
     const S0 = crowdK(t0) * K15 * 1.03;
     const Q0 = centre(o, spot(o, t0), crowdK(t0));
-    const P0 = [Q0[0] - (S0 * o.w) / 4, Q0[1] - (S0 * o.h) / 4];
+    const P0 = [Q0[0] - (S0 * (o.w - o.cx)) / 2, Q0[1] - (S0 * (o.h - o.cy)) / 2];
     const P1 = [1287, 405 + 86 * o.row]; // row i's marker on the card
     const u = inQuad(fprog(t, s + 11, s + 17));
     const [px, py] = arcTo(u, P0, P1);
-    put(e, { x: px, y: py, s: zoom((S0 * o.w) / 2, 22, u) / (o.w / 2) });
+    put(e, { x: px, y: py, s: zoom(S0 * o.cx, 22, u) / o.cx });
   }
 
   // ---- the chat card (from "Konect", f774) ----
