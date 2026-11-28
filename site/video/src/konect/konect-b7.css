@@ -1,1 +1,27 @@
 /* Beat 7 (builder C): b7-local rules only, every class prefixed .b7-. Shared rules are frozen in konect.css. */
+.b7-wrap, .b7-deck, .b7-s3 { position: absolute; left: 0; top: 0; }
+.b7-panel { position: absolute; top: 0; background: #008746; }
+
+/* subCard7: a subscription plan card, 1000 x 448 (design-b7 §3.3; round4/mock-b7/mock.html's .sub). Per spec §5, not
+   the mock: the kicker and line 3 at rgb(10 10 10 / .62). The slap's shadow is set by the scene. */
+.b7-sub { position: absolute; left: 0; top: 0; width: 1000px; height: 448px; overflow: hidden; border-radius: 24px; background: #fafaf7; color: #0a0a0a; font-family: Inter, sans-serif; }
+.b7-sub > * { position: absolute; }
+.b7-pic { left: 0; top: 0; width: 440px; height: 448px; overflow: hidden; background: #222; }
+.b7-img { position: absolute; left: -20px; top: -96px; display: block; }
+.b7-name { left: 472px; top: 0; height: 96px; display: flex; align-items: center; font: 600 30px/1 Inter, sans-serif; letter-spacing: -0.012em; white-space: nowrap; }
+.b7-price { right: 32px; top: 0; height: 96px; display: flex; align-items: baseline; gap: 8px; padding-top: 22px; white-space: nowrap; }
+.b7-price b { font: 650 60px/1 Inter, sans-serif; letter-spacing: -0.03em; color: #e15a3b; }
+.b7-price span { position: relative; padding: 4px 2px; font: 500 24px/1 Inter, sans-serif; color: rgb(10 10 10 / 0.62); background: linear-gradient(#f2e7a2, #f2e7a2) no-repeat 0 0 / 0% 100%; }
+.b7-rule { left: 472px; top: 95px; width: 496px; height: 2px; background: rgb(10 10 10 / 0.12); }
+.b7-kick { left: 472px; top: 128px; font: 500 20px/1 "JetBrains Mono", monospace; letter-spacing: 0.12em; color: rgb(10 10 10 / 0.62); white-space: nowrap; }
+.b7-l1 { left: 472px; top: 162px; font: 500 36px/1 Inter, sans-serif; letter-spacing: -0.02em; white-space: nowrap; }
+.b7-l2 { left: 472px; top: 212px; font: 500 30px/1 Inter, sans-serif; letter-spacing: -0.015em; color: rgb(10 10 10 / 0.62); white-space: nowrap; }
+.b7-l3 { left: 472px; top: 270px; font: 400 24px/1 Inter, sans-serif; color: rgb(10 10 10 / 0.62); white-space: nowrap; }
+.b7-btn { left: 472px; top: 360px; height: 56px; padding: 0 26px; display: flex; align-items: center; border-radius: 28px; background: #f0eee8; font: 600 24px/1 Inter, sans-serif; white-space: nowrap; }
+
+/* the one line the pile closes to (paper on f1458–f1459, green from the beat f1460) */
+.b7-bar { position: absolute; top: 534px; height: 12px; border-radius: 6px; }
+
+/* "3×", drawn as SVG so it stays sharp at 104× (xMark, growTo) */
+.b7-x3 { position: absolute; left: 0; top: 0; display: block; }
+.b7-three { font-family: "Space Grotesk", sans-serif; font-weight: 360; font-size: 192px; letter-spacing: -0.03em; fill: #008746; }
