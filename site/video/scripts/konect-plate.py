@@ -17,6 +17,14 @@ A frost job may add `fill` (polygons in source px, static: they follow nothing) 
 source px): after the grade and before the blur, each polygon, where it lies inside the grown crop, is painted flat
 with the frame's median graded colour (per channel) inside `fillFrom`.
 
+Mute: `mute` lists polygons in source px (static: they follow nothing), each a generous region around the path an
+orange phone switch takes over the clip (needs `levels`; no frost, no screens). On each frame, after the grade, the
+switch's pixels have their HSV saturation multiplied by 0.2, so it reads as grey. The colour test is hue 0-30 or
+345-360 degrees, S >= .60 and V .12-.95, but shadowed skin passes it too (same hue, same saturation), so inside each
+polygon the test is narrowed to the switch itself, found afresh on every frame: the largest 8-connected blob (at least
+30 px) of pixels passing the test whose ring 3-5 px out is the phone's dark edge (median V under .15). That blob and
+the pixels passing the test within 3 px of it (bits of the stripe split off by noise) are muted; no other pixel changes.
+
 Erase: `erase` lists polygons in source px as they are on the clip's first frame. They follow the page (a homography
 tracked from the picture around them), and on each full-resolution source frame, before the crop, the ink inside
 each one is painted out (see erase_in). Each polygon is judged against its own median, so a long strip under a
@@ -47,10 +55,13 @@ levels = job.get("levels")
 frost = job.get("frost")
 erase = [np.array(p, np.float32) for p in job.get("erase", [])]
 fill, fill_from = [np.array(p, np.float32) for p in job.get("fill", [])], job.get("fillFrom")
+mute = [np.array(p, np.float32) for p in job.get("mute", [])]
 if frost and (not levels or screens or (cw, ch) != (W, H)):
     raise SystemExit(f"{src}: frost needs levels, no screens and size equal to the crop")
 if fill and not (frost and fill_from):
     raise SystemExit(f"{src}: fill needs frost and fillFrom")
+if mute and (not levels or frost or screens):
+    raise SystemExit(f"{src}: mute needs levels, no frost and no screens")
 os.makedirs(f"{out}/f", exist_ok=True)
 
 cap = cv2.VideoCapture(src)
@@ -120,6 +131,43 @@ def frosted(f):
     r = cv2.GaussianBlur(g, (0, 0), s, borderType=cv2.BORDER_REFLECT_101)
     r = r[y0 - gy0 : y0 - gy0 + ch, x0 - gx0 : x0 - gx0 + cw]
     return to8(saturate(r, frost["sat"]))
+
+
+# the mute polygons in prepared px, one mask each (each holds one switch)
+mute_regions = []
+for p in mute:
+    region = np.zeros((H, W), np.uint8)
+    cv2.fillPoly(region, [np.round((p - [x0, y0]) * [W / cw, H / ch]).astype(np.int32)], 255)
+    mute_regions.append(region > 0)
+DISC = {d: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (d, d)) for d in (5, 7, 11)}
+
+
+def muted(o):
+    """The job's mute on a graded frame (float BGR, 0..1): the frame with the switch's saturation multiplied by 0.2, and
+    the number of pixels changed. See the module docstring: in each polygon the colour test is narrowed to the switch,
+    the largest blob of >= 30 px passing it whose ring 3-5 px out is dark (median V < .15), plus the pixels passing it
+    within 3 px of that blob. Pixels not muted keep their exact values."""
+    hsv = cv2.cvtColor(o, cv2.COLOR_BGR2HSV)  # float: H in degrees, S and V in 0..1
+    h, s, v = cv2.split(hsv)
+    test = ((h <= 30) | (h >= 345)) & (s >= 0.6) & (v >= 0.12) & (v <= 0.95)
+    m = np.zeros(test.shape, bool)
+    for region in mute_regions:
+        cand = test & region
+        cnt, lab, st, _ = cv2.connectedComponentsWithStats(cand.astype(np.uint8), connectivity=8)
+        for i in np.argsort(-st[1:, cv2.CC_STAT_AREA], kind="stable") + 1:  # largest first
+            if st[i, cv2.CC_STAT_AREA] < 30:
+                break
+            x, y, w, hh = st[i, :4]
+            ax, ay, bx, by = max(0, x - 6), max(0, y - 6), x + w + 6, y + hh + 6
+            blob = (lab[ay:by, ax:bx] == i).astype(np.uint8)
+            band = (cv2.dilate(blob, DISC[11]) > 0) & ~(cv2.dilate(blob, DISC[5]) > 0)
+            if np.median(v[ay:by, ax:bx][band]) < 0.15:
+                m[ay:by, ax:bx] |= cand[ay:by, ax:bx] & (cv2.dilate(blob, DISC[7]) > 0)
+                break
+    if not m.any():
+        return o, 0
+    hsv[..., 1] = np.where(m, s * 0.2, s)
+    return np.where(m[..., None], cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR), o), int(m.sum())
 
 
 class Follow:
@@ -253,6 +301,7 @@ if screens:
     os.makedirs(alpha_dir, exist_ok=True)
 greens = []
 follow = None
+mute_px = []
 for k, f in enumerate(frames()):
     if erase:
         gray = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
@@ -314,7 +363,11 @@ for k, f in enumerate(frames()):
         # crop the alpha layer to where it can be non-zero, to keep files small
         cv2.imwrite(f"{alpha_dir}/{k + 1:04d}.webp", rgba, [cv2.IMWRITE_WEBP_QUALITY, 92])
     if levels:
-        g, quality = to8(level(f)), 94
+        o = level(f)
+        if mute:
+            o, px = muted(o)
+            mute_px.append(px)
+        g, quality = to8(o), 94
     else:
         g, quality = cv2.LUT(f, lut), 92
         if job.get("saturation", 0.95) != 1:
@@ -326,6 +379,9 @@ for k, f in enumerate(frames()):
 report = {"frames": n, "size": [W, H], "sourceFps": fps}
 if erase:
     report["erase"] = {"polygons": len(erase), "tracked": len(follow.p0), "fewestInliers": follow.fewest}
+if mute:
+    found = [px for px in mute_px if px]
+    report["mute"] = {"polygons": len(mute), "framesFound": len(found), "pxMin": min(found, default=0), "pxMax": max(found, default=0)}
 if screens:
     sm, stats = [], []
     for s in range(screens):

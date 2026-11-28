@@ -24,6 +24,8 @@ const LOG: { clips: { key: string; file: string }[] } = JSON.parse(readFileSync(
 // erase: polygons in source px, as they are on the clip's first frame (they follow the page), whose ink is painted out.
 // fill, fillFrom (frost only): polygons in source px (static) painted flat, after the grade and before the blur, with
 // the frame's median graded colour inside the rect fillFrom [x, y, w, h] (source px).
+// mute (levels only): polygons in source px (static), each around the path of a phone's orange switch; on every frame
+// the switch inside is found and its saturation multiplied by 0.2, nothing else changes (see konect-plate.py).
 type Levels = { black: number; white: number; gamma: number; sat: number };
 type Point = [number, number];
 type Clip = {
@@ -39,6 +41,7 @@ type Clip = {
   erase?: Point[][];
   fill?: Point[][];
   fillFrom?: [number, number, number, number];
+  mute?: Point[][];
 };
 // The strip of half-width hw along a -> b, as pieces about `piece` px long that overlap by 8 px: each piece is erased
 // against its own paper level, so light falling off along the strip is not taken for ink.
@@ -58,6 +61,10 @@ const MEET: Levels = { black: 0.1, white: 0.95, gamma: 0.95, sat: 1.3 };
 // round 4 (prep-r4.md). Frame ranges are source frames n; in = n0 / source fps, so frame k of a clip is source n0 + k·step.
 const FROST_A: Point[] = [[946, 0], [1205, 0], [1205, 130], [1335, 130], [1335, 600], [1265, 600], [1265, 790], [1130, 790], [1130, 964], [946, 964]];
 const FROST_B: Point[] = [[1230, 430], [1535, 430], [1535, 660], [1230, 660]];
+// 3876's orange switch: the path it takes over r4-thumb (n94-n241) and r4-tap (n0-n93), found on every frame, grown by
+// 40 source px (round4/prep/mutepath.py -> mute-regions.json)
+const MUTE_THUMB: Point[] = [[652, 600], [649, 615], [649, 642], [652, 669], [657, 693], [666, 711], [679, 724], [692, 731], [819, 784], [834, 787], [861, 788], [928, 788], [940, 786], [953, 780], [991, 754], [1000, 745], [1005, 736], [1008, 721], [1008, 691], [1006, 679], [1000, 667], [992, 659], [981, 653], [728, 576], [689, 575], [677, 577], [665, 583], [657, 591]];
+const MUTE_TAP: Point[] = [[913, 606], [899, 620], [895, 628], [892, 640], [884, 697], [885, 724], [892, 740], [901, 749], [915, 757], [946, 764], [989, 763], [1002, 759], [1023, 748], [1033, 737], [1039, 724], [1041, 712], [1040, 687], [1030, 655], [1024, 644], [996, 614], [978, 603], [963, 600], [934, 600], [922, 602]];
 const CLIPS: Record<string, Clip> = {
   "phone-reach": { in: 6.3, frames: 108, size: [1920, 1080], screens: 1 },
   sales: { in: 1.0, frames: 180, size: [1920, 1080] }, // also the close-up's picture, so full size
@@ -108,16 +115,17 @@ const CLIPS: Record<string, Clip> = {
   "r4-hunt": { in: 4.48, frames: 26, crop: [380, 40, 1240, 1040], size: [620, 520], levels: { black: 0.1, white: 0.61, gamma: 0.95, sat: 1.12 } },
   "r4-click": { in: 0.58, frames: 72, step: 2, crop: [260, 0, 982, 1080], size: [600, 660], levels: { black: 0.04, white: 0.775, gamma: 1.0, sat: 0.85 } },
   // beats 5-6: master 3876 split three ways, no frame twice: tap n0-n93, thumb n94-n241, type n242-n281
-  "r4-thumb": { in: 94 / 23.976, frames: 148, crop: [534, 240, 1386, 800], size: [1040, 600], levels: { black: 0.12, white: 0.79, gamma: 0.95, sat: 1.1 } },
-  "r4-type": { in: 242 / 23.976, frames: 40, crop: [900, 60, 666, 1000], size: [600, 900], levels: { black: 0.12, white: 0.88, gamma: 0.9, sat: 1.05 } },
-  "r4-tap": { in: 0, frames: 94, crop: [700, 60, 666, 1000], size: [600, 900], levels: { black: 0.1, white: 0.92, gamma: 0.95, sat: 1.05 } },
+  "r4-thumb": { in: 94 / 23.976, frames: 148, crop: [534, 240, 1386, 800], size: [1040, 600], levels: { black: 0.12, white: 0.79, gamma: 0.95, sat: 1.1 }, mute: [MUTE_THUMB] },
+  "r4-type": { in: 242 / 23.976, frames: 40, crop: [900, 60, 666, 1000], size: [600, 900], levels: { black: 0.12, white: 0.88, gamma: 0.9, sat: 1.05 } }, // the switch is not in view
+  "r4-tap": { in: 0, frames: 94, crop: [700, 60, 666, 1000], size: [600, 900], levels: { black: 0.1, white: 0.92, gamma: 0.95, sat: 1.05 }, mute: [MUTE_TAP] },
   "r4-build": { in: 222 / 25, frames: 125, crop: [1260, 90, 660, 990], size: [560, 840], levels: { black: 0.05, white: 0.8, gamma: 1.25, sat: 1.0 } },
   // beat 7: the seven plan cards (520x694, drawn at 480x640 card px) and the team window
   "r4-sub-support": { in: 2.0, frames: 154, crop: [200, 0, 810, 1080], size: [520, 694], levels: { black: 0.03, white: 0.92, gamma: 0.9, sat: 1.05 } },
   "r4-sub-notes": { in: 60 / 23.976, frames: 152, crop: [600, 0, 810, 1080], size: [520, 694], levels: { black: 0.21, white: 0.6, gamma: 1.0, sat: 0.95 } },
   "r4-sub-sales": { in: 1.0, frames: 148, crop: [860, 0, 810, 1080], size: [520, 694], levels: { black: 0.04, white: 0.765, gamma: 1.0, sat: 0.75 } },
   "r4-sub-research": { in: 60 / 23.976, frames: 144, crop: [570, 0, 810, 1080], size: [520, 694], levels: { black: 0.01, white: 0.67, gamma: 1.05, sat: 1.05 } },
-  "r4-sub-auto": { in: 0, frames: 139, crop: [1500, 200, 1200, 1600], size: [520, 694], levels: { black: 0.3, white: 1.0, gamma: 1.0, sat: 1.05 } },
+  // r4-sub-auto: a neutral grade (not dimmed); the source's vivid capsules and high-key highlights are its own colour
+  "r4-sub-auto": { in: 0, frames: 139, crop: [1500, 200, 1200, 1600], size: [520, 694], levels: { black: 0.02, white: 1.0, gamma: 1.0, sat: 1.0 } },
   "r4-sub-sheet": { in: 5.0, frames: 135, crop: [1700, 100, 1500, 2000], size: [520, 694], levels: { black: 0.0, white: 0.88, gamma: 1.0, sat: 1.05 } },
   "r4-sub-write": { in: 48 / 23.976, frames: 131, crop: [520, 0, 810, 1080], size: [520, 694], levels: { black: 0.08, white: 0.64, gamma: 1.0, sat: 1.05 } },
   "r4-team": { in: 7.8745, frames: 82, crop: [700, 640, 1950, 1300], size: [600, 400], levels: { black: 0.01, white: 0.955, gamma: 1.0, sat: 1.05 } },
@@ -137,8 +145,8 @@ for (const key of only) {
   if (!existsSync(file)) throw new Error(`${key}: download ${entry.file} into video/footage/masters/ first (page in footage.json)`);
   const out = join(VIDEO, "clips", key);
   rmSync(out, { recursive: true, force: true });
-  // levels, frost, erase, fill and fillFrom are left out of the job when unset (JSON.stringify drops undefined)
-  const job = { file, out, in: c.in, step: c.step ?? 1, crop: c.crop ?? HD, size: c.size, frames: c.frames, screens: c.screens ?? 0, green: c.green ?? 40, levels: c.levels, frost: c.frost, erase: c.erase, fill: c.fill, fillFrom: c.fillFrom };
+  // levels, frost, erase, fill, fillFrom and mute are left out of the job when unset (JSON.stringify drops undefined)
+  const job = { file, out, in: c.in, step: c.step ?? 1, crop: c.crop ?? HD, size: c.size, frames: c.frames, screens: c.screens ?? 0, green: c.green ?? 40, levels: c.levels, frost: c.frost, erase: c.erase, fill: c.fill, fillFrom: c.fillFrom, mute: c.mute };
   writeFileSync(join(tmp, "job.json"), JSON.stringify(job));
   // -I: isolated mode, so nothing near the footage or in the environment can change what Python imports
   const r = spawnSync(PYTHON, ["-I", join(VIDEO, "scripts", "konect-plate.py"), join(tmp, "job.json")], { encoding: "utf8" });
@@ -146,7 +154,8 @@ for (const key of only) {
   const report = JSON.parse(r.stdout.trim().split("\n").pop()!);
   manifest[key] = { frames: c.frames, fps: 30, size: c.size, screens: c.screens ?? 0 };
   const erased = report.erase ? `, erase ${report.erase.polygons} polygons (page followed by ${report.erase.tracked} points, >= ${report.erase.fewestInliers} inliers)` : "";
-  console.log(`${key}: ${c.frames} frames ${c.size.join("x")}${report.screens ? `, screen track ${JSON.stringify(report.screens)}` : ""}${erased}`);
+  const mute = report.mute ? `, mute ${report.mute.polygons} polygon(s) (switch found on ${report.mute.framesFound}/${c.frames} frames, ${report.mute.pxMin}-${report.mute.pxMax} px)` : "";
+  console.log(`${key}: ${c.frames} frames ${c.size.join("x")}${report.screens ? `, screen track ${JSON.stringify(report.screens)}` : ""}${erased}${mute}`);
 }
 rmSync(tmp, { recursive: true, force: true });
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 1));
