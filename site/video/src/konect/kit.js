@@ -15,7 +15,7 @@ export const run = (t, a, d, e = (x) => x) => e(prog(t, a, a + d));
 export const riseEase = (x) => 1 - (1 - x) ** 3.42;
 /** Fast at both ends, slow in the middle: the reference's colour-edge wipe. */
 export const wipeEase = (x) => clamp(x + 0.15 * Math.sin(2 * Math.PI * x));
-/** In-out with a small overshoot past the end (about 3.5%) that settles. */
+/** An out-back ease (c = 1.9): it passes the end, peaks about 12% past it near x = 0.56, then settles back. */
 export const snapEase = (x) => {
   if (x <= 0) return 0;
   if (x >= 1) return 1;
@@ -205,9 +205,10 @@ export function arrow(parent, x1, y1, x2, y2, { stroke = 14, color = C.ink, head
     <path d="M${hx(1)} ${hy(1)}L${x2} ${y2}L${hx(-1)} ${hy(-1)}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="square" stroke-linejoin="miter"/>`;
   parent.append(svg);
   const [shaft, chevron] = svg.querySelectorAll("path");
-  shaft.style.strokeDasharray = `${L}`;
+  // the gap is longer than the dash: with an equal gap a fully hidden path still showed its square cap as a dot
+  shaft.style.strokeDasharray = `${L} ${L + 2 * stroke}`;
   const hl = 2 * h;
-  chevron.style.strokeDasharray = `${hl}`;
+  chevron.style.strokeDasharray = `${hl} ${hl + 2 * stroke}`;
   const draw = (p) => {
     setStyle(shaft, "stroke-dashoffset", `${(L * (1 - clamp(p / 0.8))).toFixed(1)}`);
     setStyle(chevron, "stroke-dashoffset", `${(hl * (1 - clamp((p - 0.7) / 0.3))).toFixed(1)}`);
