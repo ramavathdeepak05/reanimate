@@ -1,6 +1,7 @@
 // Voiceovers in other languages for the Konect ad, laid over the finished picture.
 //
-//   bun video/scripts/konect-vo-lang.ts voice <lang> [--only 3,9]   # speak the lines (needs GEMINI_API_KEY or GEMINI_API)
+//   bun video/scripts/konect-vo-lang.ts voice <lang> [--only 3,9] [--voice Kore] [--takes 4]   # speak the lines (needs GEMINI_API_KEY or GEMINI_API);
+//                                                       # with --takes a listening model picks the best take of each line
 //   bun video/scripts/konect-vo-lang.ts fit <lang>                  # report each line's length against its slot
 //   bun video/scripts/konect-vo-lang.ts mix <lang> <picture.mp4>    # out/final/konect-ad-<lang>.mp4
 //
@@ -8,12 +9,15 @@
 // before the next line starts. A line that runs long is sped up (at most 12%) in the mix; the pitch is kept.
 // The original voice lives in assets/konect/vo/ and is made by konect-audio.ts; this script never touches it.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const VIDEO = join(dirname(new URL(import.meta.url).pathname), "..");
 const MODEL = "gemini-2.5-pro-preview-tts"; // it takes a direction before the line and does not read it aloud (3.8 flash reads it)
-const VOICE = "Charon"; // the same voice as the original
+const argOf = (n: string, d: string) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d);
+const VOICE = argOf("--voice", "Charon"); // Charon is the original's voice
+const TAKES = Number(argOf("--takes", "1")); // takes per line; a listening model picks the best one
+const JUDGE = "gemini-2.5-pro";
 const DURATION = 65;
 const STARTS = [0.3, 4.2, 9.2, 17.3, 25.8, 33.3, 44.7, 53.2, 60.3];
 const GAP = 0.2; // silence left before the next line
@@ -23,7 +27,7 @@ const MAX_TEMPO = 1.12;
 const LANGS: Record<string, { code: string; style: string; lines: string[] }> = {
   "en-in": {
     code: "en-IN",
-    style: "Say in a natural Indian English accent, confident, fast-paced ad voiceover",
+    style: "You are a seasoned Indian voice actor recording a premium tech brand film. Speak in a natural, educated Indian English accent (urban, neutral, not exaggerated), warm and confident, conversational rather than announcer-like, with clear emphasis on the key words and a brisk, even pace. Say",
     lines: [
       "That AI tool you pay for every month? Check what's inside.",
       "It's one of the same three AI models. With a new logo on it.",
@@ -38,9 +42,9 @@ const LANGS: Record<string, { code: string; style: string; lines: string[] }> = 
   },
   hinglish: {
     code: "hi-IN",
-    style: "Say in natural conversational Hinglish, confident, fast-paced ad voiceover",
+    style: "You are a seasoned Indian voice actor recording a premium tech brand film. Speak natural urban Hinglish the way a Mumbai or Bengaluru founder talks: Hindi words in native Hindi pronunciation, English words in an Indian accent, warm and confident, conversational rather than announcer-like, with clear emphasis on the key words and a brisk, even pace. Say",
     lines: [
-      "Jis AI tool ke liye har mahine pay karte ho? Check karo, andar kya hai.",
+      "Har mahine AI tool ka bill bharte ho? Check karo, andar kya hai.",
       "Wahi teen AI models mein se ek. Bas upar naya logo.",
       "Woh AI rent karte hain, upar ek dashboard lagaate hain, aur aapko per seat bill karte hain. Us cheez ke liye, jo aap khud use kar sakte the.",
       "Aur aapki team ko phir bhi woh dashboard seekhna padta hai, click karte rehna padta hai. Yeh koi nahi bataata. Aur andar kya hai, koi nahi dikhaata.",
@@ -56,7 +60,7 @@ const LANGS: Record<string, { code: string; style: string; lines: string[] }> = 
 const [cmd, lang, ...rest] = process.argv.slice(2);
 const L = LANGS[lang];
 if (!L) throw new Error(`language: one of ${Object.keys(LANGS).join(", ")}`);
-const dir = join(VIDEO, "assets", "konect", `vo-${lang}`);
+const dir = join(VIDEO, "assets", "konect", `vo-${lang}${VOICE === "Charon" ? "" : `-${VOICE.toLowerCase()}`}`);
 const file = (i: number) => join(dir, `${String(i + 1).padStart(2, "0")}.flac`);
 const slot = (i: number) => (i + 1 < STARTS.length ? STARTS[i + 1] : DURATION - 0.6) - STARTS[i] - GAP;
 const ff = (args: string[], input?: Buffer) => {
@@ -82,33 +86,70 @@ if (cmd === "voice") {
   await Promise.all(
     L.lines.map(async (text, i) => {
       if (only.length && !only.includes(i + 1)) return;
-      for (let tries = 0; ; tries++) {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-          method: "POST",
-          headers: { "x-goog-api-key": key, "content-type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: `${L.style}: ${text}` }] }],
-            generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } } },
-          }),
-        });
-        if (!res.ok) {
-          if (tries < 3) continue;
-          throw new Error(`line ${i + 1}: ${res.status} ${(await res.text()).slice(0, 300)}`);
+      const speak = async (dest: string) => {
+        for (let tries = 0; ; tries++) {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+            method: "POST",
+            headers: { "x-goog-api-key": key, "content-type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `${L.style}: ${text}` }] }],
+              generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } } },
+            }),
+          });
+          const part = res.ok ? (await res.json()).candidates?.[0]?.content?.parts?.[0]?.inlineData : null;
+          if (!part) {
+            if (tries < 4) continue;
+            throw new Error(`line ${i + 1}: no audio (${res.status})`);
+          }
+          const raw = part.mimeType.includes("wav") ? [] : ["-f", "s16le", "-ar", "24000", "-ac", "1"];
+          ff(["-v", "error", "-y", ...raw, "-i", "-", "-ac", "1", dest], Buffer.from(part.data, "base64"));
+          return;
         }
-        const part = (await res.json()).candidates?.[0]?.content?.parts?.[0]?.inlineData;
-        if (!part) {
-          if (tries < 3) continue;
-          throw new Error(`line ${i + 1}: no audio returned`);
+      };
+      // a listening model scores a take: the words said, the accent, how natural it sounds
+      const judge = async (f: string) => {
+        const wav = spawnSync("ffmpeg", ["-v", "error", "-i", f, "-f", "wav", "-"], { maxBuffer: 1 << 28 }).stdout;
+        const ask = `This is a take of an ad voiceover line. The script is: "${text}". Reply with JSON only: {"exact": true if every scripted word is said and nothing else, "accent": "indian" | "american" | "british" | "other", "natural": 1-10 for how natural, warm and professionally acted it sounds (10 = a top human voice actor), "issue": short note or ""}`;
+        for (let tries = 0; tries < 3; tries++) {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${JUDGE}:generateContent`, { method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" }, body: JSON.stringify({ contents: [{ parts: [{ inlineData: { mimeType: "audio/wav", data: wav.toString("base64") } }, { text: ask }] }], generationConfig: { responseMimeType: "application/json" } }) });
+          try {
+            return JSON.parse((await r.json()).candidates[0].content.parts[0].text);
+          } catch {}
         }
-        const raw = part.mimeType.includes("wav") ? [] : ["-f", "s16le", "-ar", "24000", "-ac", "1"];
-        ff(["-v", "error", "-y", ...raw, "-i", "-", "-ac", "1", file(i)], Buffer.from(part.data, "base64"));
+        return { exact: false, accent: "?", natural: 0, issue: "no verdict" };
+      };
+      if (TAKES <= 1) {
+        await speak(file(i));
         console.log(`line ${i + 1} → ${file(i)}`);
-        break;
+        return;
       }
+      let best = -1, bestV: any = null;
+      for (let k = 0; k < TAKES; k++) {
+        const f = file(i).replace(".flac", `.take${k}.flac`);
+        await speak(f);
+        const v = await judge(f);
+        const keep = file(i);
+        renameSync(f, f + ".tmp.flac");
+        const len = (() => { renameSync(f + ".tmp.flac", f); const cur = existsSync(keep) ? readFileSync(keep) : null; copyFileSync(f, keep); const s = spoken(i); if (cur) writeFileSync(keep, cur); else rmSync(keep); return s.len; })();
+        const score = (v.exact ? 20 : 0) + (v.accent === "indian" ? 10 : 0) + (len <= slot(i) * 1.04 ? 10 : 0) + Number(v.natural || 0);
+        if (score > best) { best = score; bestV = { ...v, take: k, len: len.toFixed(2) }; copyFileSync(f, file(i) + ".best"); }
+        rmSync(f);
+      }
+      renameSync(file(i) + ".best", file(i));
+      console.log(`line ${i + 1}: ${JSON.stringify(bestV)}`);
     }),
   );
 }
 
+// a line that overruns its slot first has its pauses between phrases shortened to 0.16 s (once: the file is replaced)
+if (cmd === "fit" || cmd === "mix") {
+  for (let i = 0; i < L.lines.length; i++) {
+    if (!existsSync(file(i)) || spoken(i).len <= slot(i)) continue;
+    const tmp = file(i).replace(".flac", ".tight.flac");
+    ff(["-v", "error", "-y", "-i", file(i), "-af", "silenceremove=stop_periods=-1:stop_duration=0.16:stop_threshold=-38dB:stop_silence=0.16", tmp]);
+    renameSync(tmp, file(i));
+  }
+}
 if (cmd === "fit" || cmd === "voice" || cmd === "mix") {
   for (let i = 0; i < L.lines.length; i++) {
     if (!existsSync(file(i))) continue;
@@ -131,7 +172,7 @@ if (cmd === "mix") {
   const graph =
     `${placed.join(";")};${L.lines.map((_, i) => `[v${i}]`).join("")}amix=inputs=${n}:normalize=0,acompressor=threshold=-18dB:ratio=3:attack=5:release=120:makeup=2,apad=whole_dur=${DURATION}[voice]` +
     `;[voice]asplit[vo][key];[${n + 1}:a]aresample=48000,atrim=0:${DURATION},volume=0.5,afade=t=in:d=0.4,afade=t=out:st=${DURATION - 1.6}:d=1.6[m];[m][key]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[duck];[vo][duck]amix=inputs=2:normalize=0,alimiter=limit=0.95[a]`;
-  const dest = join(VIDEO, "out", "final", `konect-ad-${lang}.mp4`);
+  const dest = join(VIDEO, "out", "final", `konect-ad-${lang}${VOICE === "Charon" ? "" : `-${VOICE.toLowerCase()}`}.mp4`);
   ff(["-v", "error", "-y", ...inputs, "-i", join(VIDEO, "assets", "konect", "music.mp3"), "-filter_complex", graph, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", String(DURATION), "-movflags", "+faststart", dest]);
   console.log(`wrote ${dest}`);
 }
