@@ -18,3 +18,17 @@ export const H8 = 59.5; // the last orange square becomes the orange field
 export const H9 = 62.27; // on "Konect" the orange field peels off; the logo is beneath
 /** Declared holds: stillness is allowed only here. */
 export const HOLDS = [[20.64, 24.55], [63.3, 65]];
+
+// ---------- round 4 (kit-r4.md §5) ----------
+
+/** H6: the approved card on b6's last frame and b7's first. The box is (840, 360) 960×600 in b6's panel space;
+ *  on screen it is scaled s about its own centre (1320, 660) and moved by (dx, dy). That is b6's push (1.04 about
+ *  (1315, 882), held from f1261) composed with its lift (1.03 about the card's centre, f1292–f1300). */
+export const CARD_H6 = { x: 840, y: 360, w: 960, h: 600, s: 1.0712, dx: 0.2, dy: -8.88, shadow: "0 24px 48px rgb(0 0 0 / 0.28)" };
+/** H8: beat 8's result line and label as they stand on f1784 (b8's creep 1.02 about (960, 540) included), which b9
+ *  redraws on f1785. */
+export const B8_END = {
+  pct: { text: "90%", size: 428.4, left: 83.1, base: 968.4 },
+  fewer: { text: "fewer errors", size: 122.4, left: 978.5, base: 968.4 },
+  label: { text: "One client’s results.", x: 120, y: 96, tab: [96, 74, 685, 84] },
+};

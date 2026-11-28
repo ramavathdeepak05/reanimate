@@ -1,8 +1,8 @@
 // The drawn objects of the Konect ad, built once and reused at any size: the made-up wrapper products, the plain
 // chat under them, the receipt, the dashboard, the legacy windows, the Konect chat, the approval card and the
 // subscription cards. One fiction throughout: an operations team sending invoice batches.
-import { clipImg, el, frameUrl, setSrc, setStyle } from "../lib.js";
-import { box, mark, tile } from "./kit.js";
+import { clamp, clipImg, el, frameUrl, put, setSrc, setStyle } from "../lib.js";
+import { C, box, label, mark, outCubic, riseEase, tile } from "./kit.js";
 
 // Made-up products: category names only, each its own loud colour and picture.
 export const WRAPPERS = [
@@ -168,8 +168,8 @@ const tileHTML = (label, value, note) => `<span class="k3-l">${label}</span><b c
  */
 export function salesGlass(parent, { x = 0, y = 0 } = {}) {
   const g = box(parent, "k3-glass", x, y, 1120, 840);
-  const frost = clipImg(g, "r3-frost", 1120, 840, "k3-frost");
-  box(g, "k3-veil", 0, 0, 1120, 840).style.background = "rgb(255 255 255 / 0.30)";
+  const frost = clipImg(g, "r4-frost", 1120, 840, "k3-frost");
+  box(g, "k3-veil", 0, 0, 1120, 840).style.background = "rgb(255 255 255 / 0.1)";
   const head = box(g, "k3-part", 0, 0, 1120, 96, `<i class="k3-ring" style="left:190px;top:30px;width:30px;height:30px;border-width:7.5px"></i><b class="k3-gname" style="left:232px;top:32px">Sales AI</b><span class="k3-gsub" style="left:368px;top:38px">Overview · Q3</span>`);
   const panel = box(g, "k3-part k3-pane", 190, 96, 520, 712, `<i class="k3-ring" style="left:22px;top:22px;width:32px;height:32px;border-width:6px"></i><b class="k3-ptitle" style="left:64px;top:30px">Sales AI Assistant</b>`);
   const you = box(panel, "k3-part k3-bub k3-bub--you", 0, 84, null, null, "Draft a follow-up to the client about the late invoice.");
@@ -177,6 +177,10 @@ export function salesGlass(parent, { x = 0, y = 0 } = {}) {
   you.style.right = "22px";
   const reply = "Here’s a draft you can send: “Hi Dana, a quick note on invoice 0398…”";
   const ai = box(panel, "k3-part k3-bub k3-bub--ai", 22, 200, null, null, reply.split(" ").map((w) => `<span>${w}</span>`).join(" "));
+  // round 4: the thread ends as the plain chat's does, so the sheet revealed in S4 holds the same three messages
+  const you2 = box(panel, "k3-part k3-bub k3-bub--you", 0, 316, null, null, "Shorter, please.");
+  you2.style.left = "auto";
+  you2.style.right = "22px";
   const input = box(panel, "k3-part k3-ask", 22, 638, 476, 52, `<span>Ask Sales AI anything…</span><i style="background:${VIOLET}">↑</i>`);
   const KPI = [
     [736, 96, "Pipeline", 1.24, (v) => `$${v.toFixed(2)}M`, "+4.1% on Q2"],
@@ -197,7 +201,7 @@ export function salesGlass(parent, { x = 0, y = 0 } = {}) {
   });
   box(g, "k3-rim", 0, 0, 1120, 840);
   return {
-    el: g, frost, head, panel, you, ai, input, kpis, plan, chart, bars,
+    el: g, frost, head, panel, you, ai, you2, input, kpis, plan, chart, bars,
     words: [...ai.querySelectorAll("span")],
     print: [plan.querySelector(".k3-seats"), plan.querySelector(".k3-price")],
     odo: [...plan.querySelectorAll(".k3-odo em")],
@@ -210,14 +214,21 @@ export function salesGlass(parent, { x = 0, y = 0 } = {}) {
  */
 export function plainChat2(parent, { x = 0, y = 0, backing = "none" } = {}) {
   const c = box(parent, "k3-chat", x, y, 880, 660, `
+    <i class="k3-back"></i>
     <i class="k3-sq on" style="left:48px"></i><i class="k3-sq" style="left:74px"></i><i class="k3-sq" style="left:100px"></i>
     <b class="k3-title">AI MODEL</b><i class="k3-rule"></i>
     <em class="k3-lab" style="top:136px">YOU</em><p class="k3-msg" style="top:164px">Draft a follow-up to the client about the late invoice.</p>
     <em class="k3-lab" style="top:274px">AI MODEL</em><p class="k3-msg" style="top:302px"><span class="k3-reply">Here’s a draft you can send: “Hi Dana, a quick note on invoice 0398…”</span></p>
     <em class="k3-lab" style="top:412px">YOU</em><p class="k3-msg" style="top:440px">Shorter, please.</p>
     <div class="k3-input"><i class="k3-caret"></i><span>Message</span><i class="k3-send"></i></div>`);
-  const o = { el: c, reply: c.querySelector(".k3-reply"), caret: c.querySelector(".k3-caret") };
-  o.backing = (b) => setStyle(c, "background", b === "card" ? "#fafaf7" : "transparent");
+  const o = { el: c, reply: c.querySelector(".k3-reply"), caret: c.querySelector(".k3-caret"), back: c.querySelector(".k3-back") };
+  // round 4: the paper card is a child layer, so the ink wipe can lay it in from the right: card(x0) shows the
+  // paper for chat-local x >= x0 (0: the whole card; 880 or more: none)
+  o.card = (x0) => {
+    setStyle(o.back, "visibility", x0 < 880 ? "visible" : "hidden");
+    setStyle(o.back, "clip-path", x0 > 0 ? `inset(0 0 0 ${x0.toFixed(1)}px)` : "none");
+  };
+  o.backing = (b) => o.card(b === "card" ? 0 : 880);
   o.backing(backing);
   return o;
 }
@@ -225,11 +236,24 @@ export function plainChat2(parent, { x = 0, y = 0, backing = "none" } = {}) {
 /** The plain frosted sheet under the glass app: the same rect, the table under a paper veil, the bare chat on it. */
 export function sheet(parent, { x = 0, y = 0, chat = true } = {}) {
   const s = box(parent, "k3-glass k3-sheet", x, y, 1120, 840);
-  const frost = clipImg(s, "r3-frost", 1120, 840, "k3-frost");
-  box(s, "k3-veil", 0, 0, 1120, 840).style.background = "rgb(250 250 247 / 0.88)";
+  const frost = clipImg(s, "r4-frost", 1120, 840, "k3-frost");
+  box(s, "k3-veil", 0, 0, 1120, 840).style.background = "rgb(250 250 247 / 0.34)";
   const c = chat ? plainChat2(s, { x: 190, y: 110 }) : null;
   box(s, "k3-rim k3-rim--sheet", 0, 0, 1120, 840);
   return { el: s, frost, chat: c };
+}
+
+/**
+ * round 4, S6: the plain chat's card as frosted glass lying on the table: a w x h card (r24) showing `slug` (the
+ * prepared blur of the plate under it) under a paper veil, with the sheet's rim and contact shadow. frame(i) shows
+ * clip frame i (the same index as r3-meet).
+ */
+export function frostCard(parent, slug, { x = 0, y = 0, w = 880, h = 660, veil = 0.4 } = {}) {
+  const e = box(parent, "k3-glass k3-sheet k3-card6", x, y, w, h);
+  const img = clipImg(e, slug, w, h, "k3-frost");
+  box(e, "k3-veil", 0, 0, w, h).style.background = `rgb(250 250 247 / ${veil})`;
+  box(e, "k3-rim k3-rim--sheet", 0, 0, w, h);
+  return { el: e, frame: (i) => setSrc(img, clipFrame(slug, i)) };
 }
 
 /**
@@ -262,4 +286,296 @@ export function skin2(parent, key, { x = 0, y = 0 } = {}) {
 export function logoPill(parent, key, { x = 0, y = 0 } = {}) {
   const p = PRODUCTS[key];
   return box(parent, "k3-logo", x, y, null, 48, `${mark(key, 24, p.hue)}<span>${p.name}</span>`);
+}
+
+// ---------- round 4 (kit-r4.md §3): the shared components of beats 3–9 ----------
+// State methods show and hide parts with put() (o 0/1), the same call the kit's settle, rise and slap use, so a
+// scene can animate the same parts; carets use setStyle("visibility") like b1's caret(). Mixing the two on one
+// element confuses their caches.
+
+const setText = (e, s) => {
+  if (e._t !== s) e.textContent = e._t = s;
+};
+const setHTML = (e, s) => {
+  if (e._h !== s) e.innerHTML = e._h = s;
+};
+const ICON = "assets/konect/icon.png";
+
+const D4_NAV = ["Overview", "Leads", "Pipelines", "Sequences", "Forecasts", "Reports", "Automations", "Integrations", "Billing", "Workspace", "Settings"];
+const D4_TABS = ["All 148", "Mine 12", "Closing 9", "Won 31"];
+/** The Deals card's five rows under each tab (design-b4 §3.1): name, stage, amount. */
+const D4_ROWS = [
+  [["Northwind Ltd", "Proposal", "$84,000"], ["Halden & Co", "Negotiation", "$61,500"], ["Brightwater Foods", "Qualified", "$38,200"], ["Kestrel Freight", "Proposal", "$27,900"], ["Marlow Dental", "Discovery", "$19,400"]],
+  [["Northwind Ltd", "Proposal", "$84,000"], ["Corran Labs", "Discovery", "$14,200"], ["Teague Outdoor", "Qualified", "$11,800"], ["Pine & Ash", "Proposal", "$9,650"], ["Oriel Health", "Discovery", "$7,300"]],
+  [["Northwind Ltd", "Proposal", "$84,000"], ["Halden & Co", "Negotiation", "$61,500"], ["Vesta Clinics", "Negotiation", "$33,100"], ["Kestrel Freight", "Proposal", "$27,900"], ["Lune Interiors", "Contract out", "$16,750"]],
+  [["Arden Clinics", "Won", "$22,400"], ["Pellow & Sons", "Won", "$18,900"], ["Cobalt Studio", "Won", "$15,300"], ["Northfield Dairy", "Won", "$12,750"], ["Ridge Analytics", "Won", "$9,800"]],
+];
+const D4_MENU = ["Last 7 days", "Last 30 days", "This quarter", "Last quarter", "Custom range…", "Compare to…"];
+const D4_SPARK = SPARK("#c4bdf2", 24);
+let D4_TABX = null;
+/** Each Deals tab's [left, width] in card px with that tab active (600), measured once off stage, untransformed. */
+function d4TabX() {
+  if (D4_TABX) return D4_TABX;
+  const probe = el("div", "d4-tabs", document.body, D4_TABS.map((t) => `<span>${t}</span>`).join(""));
+  probe.style.cssText += ";position:absolute;left:-9999px;top:0;visibility:hidden;font-feature-settings:normal";
+  const spans = [...probe.children];
+  D4_TABX = D4_TABS.map((_, i) => {
+    spans.forEach((s, j) => s.classList.toggle("on", i === j));
+    const r0 = probe.getBoundingClientRect(), r = spans[i].getBoundingClientRect();
+    return [28 + (r.left - r0.left), r.width];
+  });
+  probe.remove();
+  return D4_TABX;
+}
+
+/**
+ * dash4 (kit-r4.md §3.1): Sales AI's one dashboard, design-b4 §3.1 at 1920 x 1080 world px (b3's row-02 thumbnail at
+ * 0.05, b4's full frame). The AI panel's text is darkened (spec §5) and nothing is green.
+ * - hover(i): the nav row under the cursor (−1 for none). chipOpen(on): the Date range chip's open ring.
+ * - open(on): shows the date menu (display; the scene slaps it); menuHover(i): its hovered item (−1 for none).
+ * - tab(i): swaps the five rows' text and the active tab's style at once. The scene animates the rows' 8 → 0 rise
+ *   and slides `underline` (a child of the Deals card, placed by left/width in card px) to tabX(i) = [x, w].
+ * - aiHover(on): the AI input's hover ring.
+ * - reset(): Overview active, no hover, menu closed, chip closed, tab 0 with its underline, AI hover off, and the
+ *   rows', underline's and menu's transforms cleared. b3's thumbnail and b4's f483 both call it.
+ */
+export function dash4(parent, { x = 0, y = 0 } = {}) {
+  const d = box(parent, "d4", x, y);
+  el("div", "d4-side", d);
+  el("i", "d4-ring", d);
+  el("b", "d4-brand", d, "Sales AI");
+  const nav = D4_NAV.map((n, i) => box(d, `d4-nav${i === 0 ? " on" : ""}`, 20, 128 + 66 * i, null, null, n));
+  el("div", "d4-team", d, "<i></i>Ops team · 25 seats");
+  el("b", "d4-title", d, "Overview");
+  el("span", "d4-sub", d, "Q3 · All teams");
+  el("div", "d4-search", d, "Search deals, contacts, reports…");
+  el("div", "d4-avatar", d, "MK");
+  const filters = el("div", "d4-filters", d);
+  const chips = [["Date range: ", "This quarter"], ["Owner: ", "All"], ["Stage: ", "All"], ["Region: ", "EMEA"]].map(([a, b]) => el("div", "d4-chip", filters, `${a}<b>${b}</b>`));
+  chips.push(el("div", "d4-chip add", filters, "+ Add filter"));
+  [["Pipeline", "$1.24M", "+4.1% on Q2"], ["Win rate", "23.4%", "−1.2 pts"], ["Open deals", "148", "+12 this week"], ["Seats", "25", "of 25 used"]].forEach(([l, v, n], i) => {
+    const c = box(d, "d4-card", 368 + 376 * i, 206, 356, 150);
+    el("span", "d4-kl", c, l);
+    el("b", "d4-kv", c, v);
+    el("span", "d4-kn", c, n);
+  });
+  const ch = box(d, "d4-card", 368, 382, 900, 668);
+  el("b", "d4-ct", ch, "Pipeline by month");
+  el("span", "d4-cs", ch, "Weighted value, all owners");
+  el("i", "d4-axis", ch);
+  const V = [42, 55, 48, 61, 58, 70, 66, 74, 69, 81, 77, 88], MON = ["Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep"];
+  V.forEach((v, i) => {
+    const h = v * 5.2;
+    box(ch, `d4-bar${i === 11 ? " now" : ""}`, 60 + 68 * i, 600 - h, 44, h);
+    box(ch, "d4-mon", 60 + 68 * i, 618, null, null, MON[i]);
+  });
+  const dl = box(d, "d4-card", 1296, 382, 556, 400);
+  el("b", "d4-ct", dl, "Deals").style.left = "28px";
+  const tabRow = el("div", "d4-tabs", dl, D4_TABS.map((t) => `<span>${t}</span>`).join(""));
+  const tabs = [...tabRow.children];
+  el("i", "d4-rule", dl);
+  const rows = D4_ROWS[0].map((_, i) => box(dl, "d4-row", 28, 112 + 54 * i, null, null, "<b></b><span></span><em></em>"));
+  const underline = el("i", "d4-ul", dl);
+  const ai = box(d, "d4-ai", 1296, 806, 556, 244);
+  el("b", "d4-aih", ai, `${D4_SPARK}AI assistant`);
+  const aiIn = el("div", "d4-aiin", ai, "Ask anything about your data…<i>↑</i>");
+  el("span", "d4-aiw", ai, "Last used 23 days ago");
+  const menu = el("div", "d4-menu", d);
+  const menuItems = D4_MENU.map((t, i) => el("div", i === 2 ? "sel" : "", menu, t));
+
+  const TABX = d4TabX();
+  const o = { el: d, nav, chips, menu, menuItems, tabs, underline, rows, ai, aiInput: aiIn, current: -1 };
+  o.hover = (i) => nav.forEach((n, j) => n.classList.toggle("hover", j === i));
+  o.chipOpen = (on) => chips[0].classList.toggle("open", !!on);
+  o.open = (on) => setStyle(menu, "display", on ? "block" : "none");
+  o.menuHover = (i) => menuItems.forEach((m, j) => m.classList.toggle("hover", j === i));
+  o.tabX = (i) => [TABX[i][0], TABX[i][1]];
+  o.tab = (i) => {
+    tabs.forEach((s, j) => s.classList.toggle("on", j === i));
+    rows.forEach((r, j) => D4_ROWS[i][j].forEach((s, k) => setText(r.children[k], s)));
+    o.current = i;
+  };
+  o.aiHover = (on) => aiIn.classList.toggle("hover", !!on);
+  o.reset = () => {
+    o.hover(-1);
+    o.chipOpen(false);
+    o.open(false);
+    o.menuHover(-1);
+    o.tab(0);
+    o.aiHover(false);
+    const [ux, uw] = o.tabX(0);
+    setStyle(underline, "left", `${ux}px`);
+    setStyle(underline, "width", `${uw}px`);
+    for (const e of [...rows, underline, menu]) put(e, {});
+  };
+  o.reset();
+  return o;
+}
+
+/**
+ * chat5 (kit-r4.md §3.2): Konect's chat card, design-b5 §3.5 at its shown size (b5, b6). `el` holds the card (`face`)
+ * and its #008746 slab at +18, +18, so they move as one (slap and jolt `el`; its origin is the card's centre).
+ * Built in b5's f774 state: sub-line empty, empty state shown, rows hidden, no summary, no message, the composer's
+ * placeholder, caret hidden.
+ * - subText(n): the first n characters of "SAME AI MODEL"; highlight(p): its #f2e7a2 highlight, 0..1 of its width.
+ * - rowState(i, "hidden" | "linking" | "connected"): row i's static state (connected: green marker, CONNECTED).
+ * - compress(p): p = the compress's linear progress (b5: fprog(t, 938, 946)), or null / negative before it starts.
+ *   Each row's height is 86·(1 − outCubic(p)), stacked from y 172 and clipped; the summary "■■■■ 4 SYSTEMS
+ *   CONNECTED" shows from p = 0 and settles (rise 8 → 0 px, riseEase) over its first 5 frames (p 0 → 5/8).
+ * - msg(n): the message's first n words (typedWords), the KONECT label with them (hidden while n = 0).
+ * - final(): b5's f962 state at once (b6's S1): sub-line complete and highlighted, rows compressed, summary shown,
+ *   message complete, no empty state, the composer's placeholder, caret on.
+ */
+export function chat5(parent, { x = 1240, y = 190, w = 500, h = 890 } = {}) {
+  const g = box(parent, "k5", x, y, w, h);
+  const slab = box(g, "k5-slab", 18, 18, w, h);
+  const c = box(g, "k5-card", 0, 0, w, h);
+  const icon = el("img", "k5-icon", c);
+  icon.alt = "";
+  icon.draggable = false;
+  setSrc(icon, ICON);
+  const word = el("div", "k5-word", c, "Konect");
+  const sub = el("div", "k5-sub", c, "<i></i><span></span>");
+  const subSpan = sub.querySelector("span");
+  const rule = box(c, "k5-rule", 36, 154, w - 72, 3);
+  const empty = el("div", "k5-empty", c, "No systems connected yet");
+  const rows = ["CRM", "Admin panel", "Spreadsheet", "Email"].map((n, i) => {
+    const r = box(c, "k5-row", 36, 172 + 86 * i, w - 72, 86);
+    const inner = el("div", "k5-rowin", r, `<i class="k5-mark"></i><b class="k5-name">${n}</b><em class="k5-stat">LINKING</em>`);
+    return { el: r, marker: inner.children[0], name: inner.children[1], status: inner.children[2] };
+  });
+  const summary = box(c, "k5-sum", 36, 172, w - 72, null, "<i></i><i></i><i></i><i></i><span>4 SYSTEMS CONNECTED</span>");
+  const MSG = "Connected to your CRM, admin panel, Batches.xlsx and inbox. What do you need?";
+  const msgBox = box(c, "k5-msg", 36, 236, w - 72, null, `<small>KONECT</small>${MSG.split(" ").map((s) => `<span>${s}</span>`).join(" ")}`);
+  const msgLabel = msgBox.querySelector("small");
+  const words = [...msgBox.querySelectorAll("span")];
+  const composer = box(c, "k5-comp", 24, h - 130, w - 48, 96, "<i class=\"k5-caret\"></i><span>Ask for what you need</span><i class=\"k5-send\"></i>");
+  const [caret, placeholder, send] = composer.children;
+
+  const o = { el: g, face: c, slab, icon, word, sub, rule, empty, rows, summary, msgBox, msgLabel, composer, placeholder, caret, send };
+  o.subText = (n) => setText(subSpan, "SAME AI MODEL".slice(0, Math.max(0, n)));
+  o.highlight = (p) => setStyle(subSpan, "background-size", `${(clamp(p) * 100).toFixed(2)}% 100%`);
+  o.rowState = (i, s) => {
+    const r = rows[i];
+    setStyle(r.el, "visibility", s === "hidden" ? "hidden" : "visible");
+    r.el.classList.toggle("on", s === "connected");
+    setText(r.status, s === "connected" ? "CONNECTED" : "LINKING");
+  };
+  o.compress = (p) => {
+    const on = p != null && p >= 0;
+    const e = on ? outCubic(clamp(p)) : 0;
+    let top = 172;
+    for (const r of rows) {
+      const rh = 86 * (1 - e);
+      setStyle(r.el, "top", `${top.toFixed(3)}px`);
+      setStyle(r.el, "height", `${rh.toFixed(3)}px`);
+      top += rh;
+    }
+    if (on) put(summary, { y: 8 * (1 - riseEase(clamp((p * 8) / 5))) });
+    else put(summary, { o: 0 });
+  };
+  o.msg = (n) => {
+    setStyle(msgBox, "visibility", n > 0 ? "visible" : "hidden");
+    words.forEach((s, i) => setStyle(s, "visibility", i < n ? "visible" : "hidden"));
+  };
+  o.final = () => {
+    o.subText(13);
+    o.highlight(1);
+    rows.forEach((_, i) => o.rowState(i, "connected"));
+    o.compress(1);
+    put(empty, { o: 0 });
+    o.msg(words.length);
+    for (const e of [composer, placeholder, send]) put(e, {});
+    setStyle(caret, "visibility", "visible");
+  };
+  o.subText(0);
+  o.highlight(0);
+  rows.forEach((_, i) => o.rowState(i, "hidden"));
+  o.compress(null);
+  o.msg(0);
+  setStyle(caret, "visibility", "hidden");
+  return o;
+}
+
+const CHECK = `<svg viewBox="0 0 40 40" width="46" height="46"><path d="M8 21l8 8L33 11" fill="none" stroke="#fafaf7" stroke-width="6" stroke-linecap="square"/></svg><span>Approved</span>`;
+/**
+ * replyCard (kit-r4.md §3.3): the approval card, design-b6 §4.3 at 960 x 600, r24, paper, padding 48 (b6, b7).
+ * set() puts static states only; every animation is the scene's:
+ * - "empty": the shell, nothing inside; "building": the three working squares (the first filled);
+ * - "armed": everything built, "Needs approval", the key raised off its ink offset, "Approve";
+ * - "approved": everything visible, the quote highlighted (ink), the green tag face up, the key flat on its offset
+ *   (+10, +10) reading a check and "Approved", the squares hidden. Built in "empty".
+ * quoteHl(p): p null or negative: off (the quote in rgb(10 10 10 / .62)); else the #f2e7a2 sweep at p of its width,
+ * the quote in ink. keyLabel(html) sets the key's content.
+ */
+export function replyCard(parent, { x = 840, y = 360, w = 960 } = {}) {
+  const c = box(parent, "k6", x, y, w, 600);
+  const header = box(c, "k6-head", 0, 0, w, 120);
+  const icon = el("img", "k6-icon", header);
+  icon.alt = "";
+  icon.draggable = false;
+  setSrc(icon, ICON);
+  el("b", "k6-name", header, "Konect");
+  const quote = el("span", "k6-quote", header, "RE: SEND THE BATCH #402 INVOICE");
+  const rule = box(c, "k6-rule", 48, 110, w - 96, 2);
+  const title = box(c, "k6-title", 46, 136, null, null, "Invoice · Batch #402");
+  const meta = box(c, "k6-meta", 48, 222, null, null, "38 line items · <b>$12,480.00</b>");
+  const chipRow = box(c, "k6-chips", 48, 292);
+  const chips = ["BATCHES.XLSX", "CRM · NORTHWIND", "EMAIL · DANA"].map((s) => el("div", "k6-chip", chipRow, `<i></i><span>${s}</span>`));
+  const tagRow = box(c, "k6-tagrow", 48, 364, w - 96, 84);
+  const tagNeed = el("div", "k6-tag k6-need", tagRow, "<i></i><span>Needs approval</span>");
+  const tagDone = el("div", "k6-tag k6-done", tagRow, "<i></i><span>Sent · Logged to audit trail</span>");
+  const keyWrap = box(c, "k6-keywrap", 48, 470, 854, 104);
+  const keyUnder = box(keyWrap, "k6-keyunder", 10, 10, 854, 104);
+  const key = box(keyWrap, "k6-key", 0, 0, 854, 104);
+  const dots = box(c, "k6-dots", (w - 94) / 2, 289, null, null, "<i></i><i></i><i></i>");
+
+  const o = { el: c, header, icon, quote, rule, title, meta, chips, chipRow, tagRow, tagNeed, tagDone, keyWrap, keyUnder, key, dots };
+  o.quoteHl = (p) => {
+    const on = p != null && p >= 0;
+    quote.classList.toggle("hl", on);
+    setStyle(quote, "background-size", `${on ? (clamp(p) * 100).toFixed(2) : 0}% 100%`);
+  };
+  o.keyLabel = (html) => setHTML(key, html);
+  o.set = (s) => {
+    const built = s === "armed" || s === "approved";
+    for (const e of [header, rule, title, meta, ...chips, keyWrap]) put(e, { o: built ? 1 : 0 });
+    put(tagNeed, { o: s === "armed" ? 1 : 0 });
+    put(tagDone, { o: s === "approved" ? 1 : 0 });
+    put(dots, { o: s === "building" ? 1 : 0 });
+    [...dots.children].forEach((d, j) => d.classList.toggle("on", j === 0));
+    o.quoteHl(s === "approved" ? 1 : null);
+    put(key, s === "approved" ? { x: 10, y: 10 } : {});
+    o.keyLabel(s === "approved" ? CHECK : "<span>Approve</span>");
+  };
+  o.set("empty");
+  return o;
+}
+
+/**
+ * hiLabel (kit-r4.md §3.4): a kit label in paper at (x, y) on an ink #0a0a0a tab, with the film's highlighter
+ * (b8, b9). set(e): e null or negative hides the highlight; else the #f2e7a2 bar at (hl[0], hl[1]), hl[2] tall and
+ * 14 + hlMax·e wide, under an ink copy of the label clipped to it (inset right = labelWidth − (hl[0] − x + 14 +
+ * hlMax·e)). b8 sweeps e over f1604–f1612 (outCubic); b9 builds it at e = 1. Built with the highlight hidden.
+ */
+export function hiLabel(parent, text, { x = 120, y = 96, tab = [96, 74, 685, 84], hl = [144, 86, 60], hlMax = 345.6 } = {}) {
+  const g = box(parent, "k8-group", 0, 0);
+  const tabEl = box(g, "k8-tab", tab[0], tab[1], tab[2], tab[3]);
+  const lab = label(g, text, { x, y, color: C.paper });
+  const bar = box(g, "k8-hl", hl[0], hl[1], 14, hl[2]);
+  const ink = label(g, text, { x, y, color: C.ink });
+  ink.querySelector("i").style.visibility = "hidden";
+  const lw = lab.offsetWidth; // layout px: unaffected by any transform on the stage
+  const o = { el: g, label: lab, tab: tabEl, bar, ink, width: lw };
+  o.set = (e) => {
+    const on = e != null && e >= 0;
+    setStyle(bar, "visibility", on ? "visible" : "hidden");
+    setStyle(ink, "visibility", on ? "visible" : "hidden");
+    if (!on) return;
+    const bw = 14 + hlMax * e;
+    setStyle(bar, "width", `${bw.toFixed(2)}px`);
+    setStyle(ink, "clip-path", `inset(-12px ${(lw - (hl[0] - x + bw)).toFixed(1)}px -12px 0)`);
+  };
+  o.set(null);
+  return o;
 }

@@ -13,6 +13,9 @@ resize: o = 0.02 + 0.93 * clip((in - black) / (white - black), 0, 1) ** gamma, t
 o = clip(L + sat * (o - L), 0, 1); its JPEGs are written at quality 94. A job with `frost: {sigma, sat}` (needs
 `levels`, no resize) is a blurred copy of the crop: the crop grown by 3 sigma on every side (within the frame) is
 graded, blurred with a gaussian of `sigma` source px, cut back to the crop, and its saturation multiplied by `sat`.
+A frost job may add `fill` (polygons in source px, static: they follow nothing) with `fillFrom` ([x, y, w, h] in
+source px): after the grade and before the blur, each polygon, where it lies inside the grown crop, is painted flat
+with the frame's median graded colour (per channel) inside `fillFrom`.
 
 Erase: `erase` lists polygons in source px as they are on the clip's first frame. They follow the page (a homography
 tracked from the picture around them), and on each full-resolution source frame, before the crop, the ink inside
@@ -43,8 +46,11 @@ screens = job.get("screens", 0)
 levels = job.get("levels")
 frost = job.get("frost")
 erase = [np.array(p, np.float32) for p in job.get("erase", [])]
+fill, fill_from = [np.array(p, np.float32) for p in job.get("fill", [])], job.get("fillFrom")
 if frost and (not levels or screens or (cw, ch) != (W, H)):
     raise SystemExit(f"{src}: frost needs levels, no screens and size equal to the crop")
+if fill and not (frost and fill_from):
+    raise SystemExit(f"{src}: fill needs frost and fillFrom")
 os.makedirs(f"{out}/f", exist_ok=True)
 
 cap = cv2.VideoCapture(src)
@@ -96,12 +102,22 @@ def to8(o):
 
 
 def frosted(f):
-    """The crop, graded and blurred with the picture around it (the crop grown by 3 sigma, within the frame)."""
+    """The crop, graded and blurred with the picture around it (the crop grown by 3 sigma, within the frame); with
+    `fill`, its polygons painted flat with the median graded colour of `fillFrom` between the grade and the blur."""
     s = frost["sigma"]
     m = int(math.ceil(3 * s))
     gx0, gy0 = max(0, x0 - m), max(0, y0 - m)
     gx1, gy1 = min(f.shape[1], x0 + cw + m), min(f.shape[0], y0 + ch + m)
-    r = cv2.GaussianBlur(level(f[gy0:gy1, gx0:gx1]), (0, 0), s, borderType=cv2.BORDER_REFLECT_101)
+    g = level(f[gy0:gy1, gx0:gx1])
+    if fill:
+        fx, fy, fw, fh = fill_from
+        ref = f[fy : fy + fh, fx : fx + fw]
+        if fx < 0 or fy < 0 or ref.shape[:2] != (fh, fw):
+            raise SystemExit(f"{src}: fillFrom {fill_from} is not inside the frame")
+        col = np.median(level(ref).reshape(-1, 3), axis=0).tolist()
+        for p in fill:  # one call per polygon: a single fillPoly call leaves where two polygons overlap unpainted
+            cv2.fillPoly(g, [np.round(p - [gx0, gy0]).astype(np.int32)], col)  # clipped to the grown crop
+    r = cv2.GaussianBlur(g, (0, 0), s, borderType=cv2.BORDER_REFLECT_101)
     r = r[y0 - gy0 : y0 - gy0 + ch, x0 - gx0 : x0 - gx0 + cw]
     return to8(saturate(r, frost["sat"]))
 

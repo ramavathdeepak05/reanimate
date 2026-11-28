@@ -51,6 +51,72 @@ export const jolt = (t, at, amp = 8) => {
   return u < 0 || u > 10 ? 0 : amp * Math.exp(-u / 2.2) * Math.cos(u * 1.1);
 };
 
+// ---------- round 4: small timing helpers (kit-r4.md §2.2) ----------
+
+/** b1's caret rhythm: on for frames 0–14 of every 30. (b1.js keeps its own `caret`.) */
+export const caretOn = (f) => Math.floor(f + 1e-6) % 30 < 15;
+/** Words (or characters) of a typed string shown on frame f: none before a, then `per` more every `every` frames,
+ *  capped at n. b1's reply is typedWords(f, 45, n); b3's pill typedWords(f, 443, 10); b5's message typedWords(f, 944, 13). */
+export const typedWords = (f, a, n, every = 2, per = 2) => (f < a - 1e-6 ? 0 : Math.min(n, per * (Math.floor((f - a) / every + 1e-6) + 1)));
+/** The same rule for characters: b5's sub-line typedChars(f, 825, 13, 1, 2); b6's composer typedChars(f, 1003, 27, 2, 1). */
+export const typedChars = typedWords;
+/** b1's local `rise`, exported: hidden before frame a, then y dy → 0 over 5 frames (riseEase). No fade. Sets the
+ *  element's transform with put(), so the caller must not put() the same element again that frame. */
+export function rise(e, t, a, dy = 12) {
+  const f = frame(t);
+  put(e, { o: f >= a - 1e-6 ? 1 : 0, y: dy * (1 - riseEase(fprog(t, a, a + 5))) });
+}
+/** A left-to-right print (b1's "pay"): clip-path inset reveal over n frames from frame a, outCubic. Returns p. */
+export function printReveal(e, t, a, n = 5) {
+  const p = outCubic(fprog(t, a, a + n));
+  setStyle(e, "clip-path", `inset(0 ${((1 - p) * 100).toFixed(2)}% 0 0)`);
+  return p;
+}
+
+// ---------- round 4: cameras (kit-r4.md §2.3) ----------
+
+const lerp2 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+
+/** Places `el` (transform-origin 0 0) so local point P shows at screen point S at scale k: screen = S + k·(local − P). */
+export function cam2(el, k, P, S) {
+  setStyle(el, "transform-origin", "0 0");
+  setStyle(el, "transform", `translate(${(S[0] - k * P[0]).toFixed(4)}px, ${(S[1] - k * P[1]).toFixed(4)}px) scale(${k.toFixed(6)})`);
+}
+
+/** A key-table camera. keys: [{ f, k, P: [x, y], S: [x, y], ease? }], sorted by f. Before the first key and after the
+ *  last, held. Between keys i and i+1: u = (keys[i+1].ease ?? linear)((f − f_i) / (f_{i+1} − f_i)),
+ *  k = zoom(k_i, k_{i+1}, u), P and S by lerp. A hold is two keys with equal values. Returns { k, P, S }. */
+export function camKeys(keys, f) {
+  const at = (c) => ({ k: c.k, P: [c.P[0], c.P[1]], S: [c.S[0], c.S[1]] });
+  if (f <= keys[0].f) return at(keys[0]);
+  const last = keys[keys.length - 1];
+  if (f >= last.f) return at(last);
+  let i = 0;
+  while (f >= keys[i + 1].f) i++;
+  const a = keys[i], b = keys[i + 1];
+  const u = (b.ease ?? ((x) => x))((f - a.f) / (b.f - a.f));
+  return { k: zoom(a.k, b.k, u), P: lerp2(a.P, b.P, u), S: lerp2(a.S, b.S, u) };
+}
+
+/** The exponential dive into a local rect (design-b3 §5.11). c0 = { k, P, S } is the camera at frame f0; rect =
+ *  [x, y, w, h] in local px with h = w·9/16. With r = 1920 / (c0.k·w), q0 = c0.S + c0.k·([x, y] − c0.P) and
+ *  F = q0·r / (r − 1): z = r ** ease(clamp((f − f0) / (f1 − f0))), and the result is
+ *  { k: c0.k·z, P: c0.P, S: F + z·(c0.S − F) }. For f ≥ f1 it returns exactly k = 1920 / w,
+ *  S = k·(c0.P − [x, y]), so the rect is (0, 0, 1920, 1080) with no float drift. */
+export function diveTo(c0, rect, f, f0, f1, ease = inQuad) {
+  const [x, y, w] = rect;
+  const P = [c0.P[0], c0.P[1]];
+  if (f >= f1) {
+    const k = 1920 / w;
+    return { k, P, S: [k * (P[0] - x), k * (P[1] - y)] };
+  }
+  const r = 1920 / (c0.k * w);
+  const q0 = [c0.S[0] + c0.k * (x - P[0]), c0.S[1] + c0.k * (y - P[1])];
+  const F0 = [(q0[0] * r) / (r - 1), (q0[1] * r) / (r - 1)];
+  const z = r ** ease(clamp((f - f0) / (f1 - f0)));
+  return { k: c0.k * z, P, S: [F0[0] + z * (c0.S[0] - F0[0]), F0[1] + z * (c0.S[1] - F0[1])] };
+}
+
 // ---------- DOM ----------
 
 /** An absolutely placed box. */
@@ -71,6 +137,11 @@ export const field = (parent, colour) => {
 };
 
 // ---------- type ----------
+
+/** A .k-type box's baseline sits BASE em below its top (Space Grotesk 360 with konect.css, measured). */
+export const BASE = 0.846;
+/** The box top of a lockup of `size` px whose baseline is at `base`. Every round-4 lockup is placed with it. */
+export const baseTop = (size, base) => base - BASE * size;
 
 /**
  * A display line in Space Grotesk: one masked span per word so words can rise into place.
@@ -111,10 +182,12 @@ export function settle(lk, t, frames, { xh = 0.486 } = {}) {
   });
 }
 
-/** A mono label with a square marker (the site's kicker). */
-export function label(parent, text, { x = M, y = 1080 - 96 - 40, color = C.paper } = {}) {
+/** A mono label with a square marker (the site's kicker). align "right" (round 4): x is the right edge, so after
+ *  insertion left = x − offsetWidth (fonts are loaded before init). */
+export function label(parent, text, { x = M, y = 1080 - 96 - 40, color = C.paper, align = "left" } = {}) {
   const e = box(parent, "k-label", x, y, null, null, `<i></i><span>${text}</span>`);
   e.style.color = color;
+  if (align === "right") e.style.left = `${x - e.offsetWidth}px`;
   return e;
 }
 
@@ -153,8 +226,20 @@ export function arrow(parent, x1, y1, x2, y2, { stroke = 14, color = C.ink, head
  * catches the light and then its own colour; a lit edge; a soft shadow cast away from the light (`light`: the
  * direction shadows fall); and a soft shade on what is uncovered at the fold. set(corner, grip, release) draws
  * it; `release` {q, dx, dy, rot, sc} carries the free flap away (q 0..1) about its centroid.
+ *
+ * Round 4 (kit-r4.md §2.4), all defaults unchanged:
+ * - backStops (stiff mode only): [[cssColour, offset], …], offset px from the fold along n, or "N%" of the stiff
+ *   flap's depth L2 = stiff·S; replaces the shade() ramp of the flap's back.
+ * - castO, castB: [min, max] (the clamp of 0.08·S and 0.12·S) or a function (d) => px of d = |grip − corner|; the
+ *   release factor (1 + q) still multiplies either.
+ * - edgeW: 0 hides the edge element entirely.
+ * - set(corner, grip, release, { foot = true }): foot false hides the contact shade on the uncovered side of the fold.
+ * - For a full-frame sheet pass margin: 0.5 (the flap boxes are (1 + 2·margin)·w wide).
  */
-export function peeler2(face, w, h, { layer, x = 0, y = 0, back = C.paper, edge = "rgb(255 255 255 / 0.85)", edgeW = 2, light = [-0.7, 0.7], margin = 1.6, r = [18, 56], castO = [6, 22], castB = [8, 26], alpha = 0.22 } = {}) {
+export function peeler2(face, w, h, { layer, x = 0, y = 0, back = C.paper, edge = "rgb(255 255 255 / 0.85)", edgeW = 2, light = [-0.7, 0.7], margin = 1.6, r = [18, 56], castO = [6, 22], castB = [8, 26], alpha = 0.22, stiff = 0, foot = [20, 0.18], backStops = null } = {}) {
+  // stiff (round 4): 0 keeps round 3's curl; a number k in (0, 1] makes the flap a flat sheet lifted off the fold:
+  // every point s px behind the fold lands k*s px past it (no tip lag, so the free edges stay straight), and its
+  // back is one flat tone with a crease 6 px wide at the fold instead of a rolling highlight band.
   const host = layer ?? face.parentElement;
   const BX = -margin * w, BY = -margin * h, BW = (1 + 2 * margin) * w, BH = (1 + 2 * margin) * h;
   const mk = (parent) => {
@@ -168,6 +253,7 @@ export function peeler2(face, w, h, { layer, x = 0, y = 0, back = C.paper, edge 
   const cast = mk(blurWrap);
   const edgeEl = mk(group);
   edgeEl.style.background = edge;
+  if (!edgeW) edgeEl.style.display = "none"; // edgeW 0: no edge at all (b9)
   const backEl = mk(group);
   const all = [contact, group];
   const RECT = [[0, 0], [w, 0], [w, h], [0, h]];
@@ -197,7 +283,11 @@ export function peeler2(face, w, h, { layer, x = 0, y = 0, back = C.paper, edge 
     });
     return out;
   };
-  return function set(corner, grip, release) {
+  // a cast shadow's offset or blur: today's clamp of k·S, or the caller's function of d = |grip − corner|
+  const castPx = (c, k, S, d) => (typeof c === "function" ? c(d) : clamp(k * S, c[0], c[1]));
+  // a backStops offset: px from the fold, or "N%" of the stiff flap's depth L2
+  const stopAt = (o, L2) => (typeof o === "string" && o.trim().endsWith("%") ? (parseFloat(o) / 100) * L2 : o);
+  return function set(corner, grip, release, { foot: footOn = true } = {}) {
     const dx = grip[0] - corner[0], dy = grip[1] - corner[1];
     const d = Math.hypot(dx, dy);
     if (d < 0.5) {
@@ -214,7 +304,8 @@ export function peeler2(face, w, h, { layer, x = 0, y = 0, back = C.paper, edge 
       for (const e of all) setStyle(e, "visibility", "hidden");
       return;
     }
-    for (const e of all) setStyle(e, "visibility", "visible");
+    setStyle(contact, "visibility", footOn ? "visible" : "hidden");
+    setStyle(group, "visibility", "visible");
     // the flap: each point of the lifted part's outline, s px from the fold, lands s2 px past it
     const sub = [];
     lifted.forEach((p, i) => {
@@ -225,7 +316,7 @@ export function peeler2(face, w, h, { layer, x = 0, y = 0, back = C.paper, edge 
     const ss = sub.map((p) => Math.max(0, -sd(p)));
     const flap = sub.map((p, i) => {
       const s = ss[i];
-      const s2 = 0.9 * s * (1 - 0.1 * (s / S) ** 2);
+      const s2 = stiff ? stiff * s : 0.9 * s * (1 - 0.1 * (s / S) ** 2);
       return [p[0] + (s + s2) * n[0], p[1] + (s + s2) * n[1]];
     });
     // the lit edge: the free edges pushed out along their normals (points on the fold stay put)
@@ -242,15 +333,18 @@ export function peeler2(face, w, h, { layer, x = 0, y = 0, back = C.paper, edge 
     });
     const rr = clamp(0.12 * d, r[0], r[1]);
     setStyle(backEl, "clip-path", poly(flap));
-    setStyle(backEl, "background", grad(n, m, [[shade(0.78), 0], [shade(0.86), 1.5], [shade(1), 0.4 * rr], [shade(0.94), rr], [shade(0.97), rr + 0.35 * S], [shade(0.95), 0.9 * S]]));
-    setStyle(edgeEl, "clip-path", poly(rim));
+    const L2 = stiff * S; // the stiff flap's depth past the fold
+    setStyle(backEl, "background", stiff
+      ? grad(n, m, backStops ? backStops.map(([col, o]) => [col, stopAt(o, L2)]) : [[shade(0.8), 0], [shade(0.93), 2], [shade(1), 6], [shade(0.975), 0.5 * L2], [shade(0.95), L2]])
+      : grad(n, m, [[shade(0.78), 0], [shade(0.86), 1.5], [shade(1), 0.4 * rr], [shade(0.94), rr], [shade(0.97), rr + 0.35 * S], [shade(0.95), 0.9 * S]]));
+    if (edgeW) setStyle(edgeEl, "clip-path", poly(rim));
     const q = release?.q ?? 0;
-    const o = clamp(0.08 * S, castO[0], castO[1]) * (1 + q);
+    const o = castPx(castO, 0.08, S, d) * (1 + q);
     setStyle(cast, "clip-path", poly(flap, light[0] * o, light[1] * o));
     setStyle(cast, "background", `rgb(0 0 0 / ${(alpha - (alpha * 0.36) * clamp((S - 400) / 400)).toFixed(3)})`);
-    setStyle(blurWrap, "filter", `blur(${(clamp(0.12 * S, castB[0], castB[1]) * (1 + q)).toFixed(2)}px)`);
+    setStyle(blurWrap, "filter", `blur(${(castPx(castB, 0.12, S, d) * (1 + q)).toFixed(2)}px)`);
     setStyle(contact, "clip-path", poly(lifted));
-    setStyle(contact, "background", grad(n, m, [["rgb(0 0 0 / 0)", -20], ["rgb(0 0 0 / 0.18)", 0]]));
+    setStyle(contact, "background", grad(n, m, [["rgb(0 0 0 / 0)", -foot[0]], [`rgb(0 0 0 / ${foot[1]})`, 0]]));
     if (q > 0) {
       setStyle(group, "transform-origin", `${(x + cx).toFixed(1)}px ${(y + cy).toFixed(1)}px`);
       setStyle(group, "transform", `translate(${(q * release.dx).toFixed(2)}px, ${(q * release.dy).toFixed(2)}px) rotate(${(q * release.rot).toFixed(3)}deg) scale(${(1 + (release.sc - 1) * q).toFixed(4)})`);
@@ -258,21 +352,70 @@ export function peeler2(face, w, h, { layer, x = 0, y = 0, back = C.paper, edge 
   };
 }
 
-/** The outline arrow (the reference's), pointing left with its tip at (tip, y). draw(p) draws it in, 0..1. */
-export function outlineArrow(parent, tip, y, { color = C.paper, stroke = 2.5 } = {}) {
-  const pts = [[tip, y], [tip + 56, y - 46], [tip + 56, y - 8], [tip + 136, y - 8], [tip + 136, y + 8], [tip + 56, y + 8], [tip + 56, y + 46]];
-  const len = pts.reduce((a, p, i) => a + Math.hypot(pts[(i + 1) % pts.length][0] - p[0], pts[(i + 1) % pts.length][1] - p[1]), 0);
+/** The rigid pull-away of a whole sheet (b4 f757–f762, b9 f1865–f1870). p = inQuad(fprog(t, a, b)).
+ *  `el`, the sheet group (face plus the peel's layer), takes, about `pivot` (screen px, the grip at frame a):
+ *    translate(dx·p, dy·p) rotate(rot·p deg) scale(1 + grow·p).
+ *  `shadow` (optional) is a full-sheet box placed under `el` in the same parent. It takes the same transform, plus a
+ *  translate of (0.6, 0.8)·(14 + 60p) px, background rgb(0 0 0 / .30) and filter blur(18 + 30p px). It is hidden
+ *  while p = 0 and never fades. Returns p.
+ *  pivot is in the parent's px (screen px for a scene's full-frame group): each box's own left/top (as box() sets
+ *  them) is subtracted for its transform-origin. Sets el's transform, so do not put() el while it runs. */
+export function yank(el, t, a, b, pivot, { dx = -2300, dy = -1400, rot = -9, grow = 0.05, shadow = null } = {}) {
+  const p = inQuad(fprog(t, a, b));
+  const sheet = `translate(${(dx * p).toFixed(2)}px, ${(dy * p).toFixed(2)}px) rotate(${(rot * p).toFixed(3)}deg) scale(${(1 + grow * p).toFixed(4)})`;
+  const origin = (e) => `${(pivot[0] - (parseFloat(e.style.left) || 0)).toFixed(2)}px ${(pivot[1] - (parseFloat(e.style.top) || 0)).toFixed(2)}px`;
+  setStyle(el, "transform-origin", origin(el));
+  setStyle(el, "transform", p > 0 ? sheet : "none");
+  if (shadow) {
+    const o = 14 + 60 * p;
+    setStyle(shadow, "visibility", p > 0 ? "visible" : "hidden");
+    setStyle(shadow, "background", "rgb(0 0 0 / 0.30)");
+    setStyle(shadow, "filter", `blur(${(18 + 30 * p).toFixed(2)}px)`);
+    setStyle(shadow, "transform-origin", origin(shadow));
+    setStyle(shadow, "transform", `translate(${(0.6 * o).toFixed(2)}px, ${(0.8 * o).toFixed(2)}px) ${sheet}`);
+  }
+  return p;
+}
+
+/**
+ * The outline arrow (the reference's), its tip at (tip, y). draw(p) draws it in, 0..1. Round 4 (kit-r4.md §2.7):
+ * dir −1 (the default, today's arrow) points left, dir 1 points right; k scales the head (56k deep, 92k tall) and
+ * the shaft (16k thick); tail is the shaft's end x (default tip − dir·136k). set({ tip, y, k, tail, stroke })
+ * rebuilds the outline and its dasharray and keeps the current draw progress. Defaults draw today's arrow exactly.
+ */
+export function outlineArrow(parent, tip, y, { color = C.paper, stroke = 2.5, k = 1, dir = -1, tail } = {}) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "k-arrow");
   svg.setAttribute("width", "1920");
   svg.setAttribute("height", "1080");
-  svg.innerHTML = `<path d="M${pts.map((p) => p.join(" ")).join("L")}Z" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linejoin="miter" stroke-miterlimit="10"/>`;
+  svg.innerHTML = `<path fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linejoin="miter" stroke-miterlimit="10"/>`;
   parent.append(svg);
   const path = svg.querySelector("path");
-  path.style.strokeDasharray = `${len.toFixed(1)} ${(len + 10).toFixed(1)}`;
-  const draw = (p) => setStyle(path, "stroke-dashoffset", (len * (1 - clamp(p))).toFixed(1));
-  draw(0);
-  return { el: svg, path, draw, pts };
+  const o = { el: svg, path, pts: null };
+  const g = { tip, y, k, tail, stroke };
+  let len = 0, drawn = 0;
+  const build = () => {
+    // the head's base is 56k behind the tip, away from where the arrow points (dir −1: to the right of the tip)
+    const X = g.tip, Y = g.y, K = g.k, H = X - dir * 56 * K, T = g.tail ?? X - dir * 136 * K;
+    const pts = [[X, Y], [H, Y - 46 * K], [H, Y - 8 * K], [T, Y - 8 * K], [T, Y + 8 * K], [H, Y + 8 * K], [H, Y + 46 * K]];
+    len = pts.reduce((a, p, i) => a + Math.hypot(pts[(i + 1) % pts.length][0] - p[0], pts[(i + 1) % pts.length][1] - p[1]), 0);
+    path.setAttribute("d", `M${pts.map((p) => p.join(" ")).join("L")}Z`);
+    path.setAttribute("stroke-width", `${g.stroke}`);
+    path.style.strokeDasharray = `${len.toFixed(1)} ${(len + 10).toFixed(1)}`;
+    o.pts = pts;
+  };
+  o.draw = (p) => {
+    drawn = p;
+    setStyle(path, "stroke-dashoffset", (len * (1 - clamp(p))).toFixed(1));
+  };
+  o.set = (next = {}) => {
+    for (const key of ["tip", "y", "k", "tail", "stroke"]) if (key in next) g[key] = next[key];
+    build();
+    o.draw(drawn);
+  };
+  build();
+  o.draw(0);
+  return o;
 }
 
 /** A made-up product's mark, d px, as SVG: Sales a ring, Support a half-disc, HR a rounded square, Finance three bars, Ops a disc. */
@@ -319,6 +462,42 @@ export function tile(parent, slug, { x = 0, y = 0, w, h, radius = 24, size, focu
   img.style.top = `${Math.round(clamp(h / 2 - ch * s * focus[1], h - ch * s, 0))}px`;
   const o = { el: e, img, slug, start, offset, loop, scale: s };
   o.frame = (t) => setSrc(img, frameUrl(slug, Math.max(0, t - o.start + o.offset), { loop: o.loop }));
+  return o;
+}
+
+/** A rounded box showing one prepared clip at a fixed scale. set(x, y, w, h, { r }) places it in screen px
+ *  (r defaults to min(24, w / 2, h / 2)). show(slug, k, { size, scale = 1, left, top }) shows clip frame k
+ *  (clipFrame) as an <img> of size·scale, at (left, top) inside the box, or centred when they are omitted;
+ *  scale > 1 throws. hide() hides the image so only `fill` shows. size defaults to the clip's prepared size. */
+export function clipWindow(parent, { fill = "#111" } = {}) {
+  const e = box(parent, "kw", 0, 0, 0, 0);
+  e.style.background = fill;
+  const img = el("img", "", e);
+  img.decoding = "sync";
+  img.draggable = false;
+  img.alt = "";
+  img.style.visibility = "hidden";
+  const o = { el: e, img, w: 0, h: 0 };
+  o.set = (x, y, w, h, { r = Math.min(24, w / 2, h / 2) } = {}) => {
+    o.w = w;
+    o.h = h;
+    setStyle(e, "left", `${x}px`);
+    setStyle(e, "top", `${y}px`);
+    setStyle(e, "width", `${w}px`);
+    setStyle(e, "height", `${h}px`);
+    setStyle(e, "border-radius", `${r}px`);
+  };
+  o.show = (slug, k, { size = SIZES[slug], scale = 1, left, top } = {}) => {
+    if (scale > 1) throw new Error(`clipWindow: ${slug} at scale ${scale} would show footage above 100%`);
+    const iw = size[0] * scale, ih = size[1] * scale;
+    setStyle(img, "width", `${iw}px`);
+    setStyle(img, "height", `${ih}px`);
+    setStyle(img, "left", `${left ?? (o.w - iw) / 2}px`);
+    setStyle(img, "top", `${top ?? (o.h - ih) / 2}px`);
+    setStyle(img, "visibility", "visible");
+    setSrc(img, frameUrl(slug, k / 30)); // = ui.js clipFrame(slug, k)
+  };
+  o.hide = () => setStyle(img, "visibility", "hidden");
   return o;
 }
 

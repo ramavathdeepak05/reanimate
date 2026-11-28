@@ -10,7 +10,7 @@
 // S4 f119–147 The pane peels off the real table like a sticker; under it lies a plain frosted sheet with the bare
 //             chat (the same conversation, no logo). The panel slides away; b2 cuts on "same".
 import { clamp, clipImg, lerp, put, setSrc, setStyle } from "../lib.js";
-import { C, box, fprog, frame, inQuad, jolt, lockup, outCubic, outQuad, outQuint, peeler2, riseEase, settle, slap, snapEase, wipeEase, zoom } from "./kit.js";
+import { C, box, fprog, frame, inQuad, jolt, lockup, outCubic, outQuad, outQuint, peeler2, riseEase, settle, slap, wipeEase, zoom } from "./kit.js";
 import { TOUCH } from "./shots.js";
 import { BADGE, GLASS, table } from "./table.js";
 import { badge2, clipFrame } from "./ui.js";
@@ -45,7 +45,7 @@ export function init(root) {
   // S2–S4: the table, the pane on it, the sheet under the pane
   t3 = table(root);
   t3.glass.el.style.transformOrigin = `${GLASS.w / 2}px ${GLASS.h / 2}px`;
-  peel = peeler2(t3.glass.el, GLASS.w, GLASS.h, { layer: t3.layer, x: GLASS.x, y: GLASS.y, back: "#f3f2ee", edge: "rgb(255 255 255 / 0.85)", edgeW: 2, light: [-0.7, 0.7], margin: 1.6 });
+  peel = peeler2(t3.glass.el, GLASS.w, GLASS.h, { layer: t3.layer, x: GLASS.x, y: GLASS.y, back: "#f3f2ee", edge: "rgb(255 255 255 / 0.9)", edgeW: 1.5, light: [-0.7, 0.7], margin: 1.6, stiff: 0.72, castO: [10, 34], castB: [6, 16], alpha: 0.26, foot: [10, 0.2] });
 
   // S3–S4: the violet panel and the line, which slide as one
   panel = box(root, "k3-box", 0, 0, 1920, 1080);
@@ -90,6 +90,7 @@ export function render(t) {
   rise(g.you, 43);
   rise(g.input, 44);
   rise(g.ai, 45);
+  rise(g.you2, 60);
   const c = outQuint(fprog(t, 40, 54));
   g.kpis.forEach((k) => setText(k.value, k.fmt(k.target * (0.82 + 0.18 * c))));
   const pr = outCubic(fprog(t, 40, 44)); // "pay"
@@ -121,16 +122,18 @@ export function render(t) {
   // the pane's bottom-right corner lifts at the touch (f105) and, from H1 (f119), the whole pane peels off
   const C0 = [GLASS.w, GLASS.h];
   let grip = C0, rel;
+  // round 4, a stiff sheet: a short lift (170 px in 5 f), held by the fingertips (creeps to 198), then one pull that
+  // accelerates (f119-133) and the release carries the whole sheet off the frame, up and left (f133-141)
   if (f >= 105 && f < 119) {
-    const d = 198 * snapEase(fprog(t, 105, 118));
+    const d = 170 * outCubic(fprog(t, 105, 110)) + 28 * fprog(t, 110, 118);
     grip = [C0[0] + N0[0] * d, C0[1] + N0[1] * d];
   } else if (f >= 119) {
-    const q = fprog(t, 119, 139);
-    const d = 198 + 2642 * q ** 1.7;
+    const q = fprog(t, 119, 133);
+    const d = 198 + 2642 * q ** 2;
     const n = unit([lerp(N0[0], N1[0], q), lerp(N0[1], N1[1], q)]);
     grip = [C0[0] + n[0] * d, C0[1] + n[1] * d];
-    const r = inQuad(fprog(t, 139, 143));
-    if (r > 0) rel = { q: r, dx: -420, dy: -300, rot: -18, sc: 1.06 };
+    const r = inQuad(fprog(t, 133, 141));
+    if (r > 0) rel = { q: r, dx: -1300, dy: -800, rot: -14, sc: 1.12 };
   }
   peel(C0, grip, rel);
 

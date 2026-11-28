@@ -180,14 +180,14 @@ html[data-render] body:has(#stage.k) { background: #0a0a0a; }
 .k3-badge--hero { height: 60px; padding: 0 26px 0 20px; gap: 10px; border-radius: 30px; font-size: 26px; box-shadow: inset 0 0 0 2px #6b4dff, 0 2px 4px rgb(0 0 0 / 0.14), 0 8px 18px rgb(0 0 0 / 0.1); }
 .k3-badge--glass { height: 48px; padding: 0 18px 0 14px; gap: 8px; border-radius: 24px; font-size: 20px; box-shadow: inset 0 0 0 2px #6b4dff, 0 4px 12px rgb(0 0 0 / 0.14); }
 .k3-glass { overflow: hidden; border-radius: 22px; color: #0a0a0a; font-family: Inter, sans-serif; box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
-.k3-sheet { box-shadow: 0 1px 2px rgb(0 0 0 / 0.14); }
+.k3-sheet { box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), 0 6px 18px rgb(0 0 0 / 0.1); }
 .k3-rim { border-radius: 22px; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.55); pointer-events: none; }
 .k3-rim--sheet { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.6); }
 .k3-ring, .k3-gname, .k3-gsub, .k3-ptitle, .k3-bub, .k3-l, .k3-v, .k3-n, .k3-seats, .k3-price, .k3-renew, .k3-bar { position: absolute; }
 .k3-ring { border-radius: 50%; box-sizing: border-box; border: 7.5px solid #6b4dff; }
 .k3-gname { font: 500 28px/1 "Geist", sans-serif; letter-spacing: -0.03em; white-space: nowrap; }
 .k3-gsub { font: 400 20px/1 Inter, sans-serif; color: rgb(10 10 10 / 0.55); white-space: nowrap; }
-.k3-pane { border-radius: 18px; background: rgb(255 255 255 / 0.62); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7); }
+.k3-pane { border-radius: 18px; background: rgb(255 255 255 / 0.36); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7); }
 .k3-ptitle { font: 600 21px/1 Inter, sans-serif; white-space: nowrap; }
 .k3-bub { max-width: 360px; padding: 14px 18px; font: 400 20px/1.35 Inter, sans-serif; }
 .k3-bub--you { border-radius: 16px 16px 4px 16px; background: rgb(10 10 10 / 0.07); }
@@ -195,7 +195,7 @@ html[data-render] body:has(#stage.k) { background: #0a0a0a; }
 .k3-ask { border-radius: 26px; background: rgb(255 255 255 / 0.65); }
 .k3-ask span { position: absolute; left: 20px; top: 16px; font: 400 19px/1 Inter, sans-serif; color: rgb(10 10 10 / 0.45); white-space: nowrap; }
 .k3-ask i { position: absolute; left: 430px; top: 7px; width: 38px; height: 38px; border-radius: 50%; color: #fff; font: 600 18px/38px Inter, sans-serif; font-style: normal; text-align: center; }
-.k3-tile { border-radius: 14px; background: rgb(255 255 255 / 0.45); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7); }
+.k3-tile { border-radius: 14px; background: rgb(255 255 255 / 0.34); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7); }
 .k3-l { left: 16px; top: 14px; font: 500 16px/1 Inter, sans-serif; color: rgb(10 10 10 / 0.6); white-space: nowrap; }
 .k3-v { left: 16px; top: 38px; font: 600 34px/1 Inter, sans-serif; letter-spacing: -0.02em; white-space: nowrap; }
 .k3-n { left: 16px; top: 84px; font: 500 14px/1 Inter, sans-serif; color: rgb(10 10 10 / 0.5); white-space: nowrap; }
@@ -207,6 +207,8 @@ html[data-render] body:has(#stage.k) { background: #0a0a0a; }
 .k3-bar { border-radius: 3px; background: rgb(10 10 10 / 0.22); transform-origin: 50% 100%; }
 .k3-chat { color: #0a0a0a; font-family: Inter, sans-serif; border-radius: 24px; }
 .k3-chat > * { position: absolute; }
+.k3-back { left: 0; top: 0; width: 880px; height: 660px; border-radius: 24px; background: #fafaf7; }
+.k3-card6, .k3-card6 .k3-rim { border-radius: 24px; }
 .k3-sq { top: 47px; width: 18px; height: 18px; box-sizing: border-box; border: 3.5px solid #0a0a0a; }
 .k3-sq.on { background: #0a0a0a; }
 .k3-title { left: 136px; top: 41px; font: 500 28px/1 "JetBrains Mono", monospace; letter-spacing: 0.14em; white-space: nowrap; }
@@ -226,7 +228,7 @@ html[data-render] body:has(#stage.k) { background: #0a0a0a; }
 .k3-skin-bar { position: absolute; overflow: hidden; border-radius: 32px; }
 .k3-skin-blur { position: absolute; filter: blur(18px) saturate(0.7); }
 .k3-skin-bimg { position: absolute; left: -32px; top: -564px; display: block; transform-origin: 440px 596px; transform: scale(1.06, 1.4); }
-.k3-skin-veil { position: absolute; border-radius: 32px; background: rgb(250 250 247 / 0.62); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7); }
+.k3-skin-veil { position: absolute; border-radius: 32px; background: rgb(250 250 247 / 0.82); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7); }
 .k3-skin-ask { position: absolute; font: 400 26px/1 Inter, sans-serif; color: rgb(10 10 10 / 0.55); white-space: nowrap; }
 .k3-skin-send { position: absolute; border-radius: 50%; color: #fff; font: 600 24px/44px Inter, sans-serif; text-align: center; }
 .k3-logo { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px 0 12px; box-sizing: border-box; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1.5px rgb(10 10 10 / 0.14), 0 3px 8px rgb(0 0 0 / 0.14); color: #0a0a0a; font: 500 22px/1 "Geist", sans-serif; letter-spacing: -0.02em; white-space: nowrap; }
@@ -237,3 +239,132 @@ html[data-render] body:has(#stage.k) { background: #0a0a0a; }
 .k-logo { display: flex; align-items: center; gap: 36px; }
 .k-logo img { width: 168px; height: 168px; border-radius: 42px; }
 .k-logo b { font: 500 168px/1 "Space Grotesk", sans-serif; letter-spacing: -0.045em; color: #fafaf7; }
+
+/* ---------- round 4: shared components (kit-r4.md §2–§4). Frozen: beat-local rules go in konect-bN.css ---------- */
+
+/* kit clipWindow: a rounded box cut into a field, one clip at a fixed scale (b7, b9) */
+.kw { position: absolute; overflow: hidden; }
+.kw img { position: absolute; display: block; }
+
+/* ui dash4: Sales AI's one dashboard, 1920 x 1080 world px (design-b4 §3.1; round4/mock-b4/mock.html's .d4-* rules).
+   Changed from the mock: the AI panel's text darkened (spec §5: #5f5c55, #67645c, #6d6a62), its placeholder at
+   26 px (design-b4 §3.1), and the active tab's underline a separate element (.d4-ul) that the scene slides. */
+.d4 { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: #f3f2ee; color: #0a0a0a; font-family: Inter, sans-serif; }
+.d4 > *, .d4-card > *, .d4-ai > * { position: absolute; }
+.d4-side { left: 0; top: 0; width: 320px; height: 1080px; background: #ebe9e3; box-shadow: inset -2px 0 0 #dcd9d0; }
+.d4-ring { left: 40px; top: 40px; width: 34px; height: 34px; border-radius: 50%; border: 8px solid #6b4dff; }
+.d4-brand { left: 88px; top: 41px; font: 500 32px/1 Geist, sans-serif; letter-spacing: -0.03em; white-space: nowrap; }
+.d4-nav { left: 20px; width: 280px; height: 54px; border-radius: 12px; font: 500 26px/54px Inter, sans-serif; color: #45423b; padding-left: 44px; white-space: nowrap; }
+.d4-nav.on { background: #fff; color: #0a0a0a; font-weight: 600; box-shadow: inset 0 0 0 2px #e3e0d8; }
+.d4-nav.on::before { content: ""; position: absolute; left: 18px; top: 22px; width: 10px; height: 10px; border-radius: 5px; background: #6b4dff; }
+.d4-nav.hover { background: #dedbd1; color: #0a0a0a; }
+.d4-team { left: 40px; top: 1004px; font: 500 22px/1 Inter, sans-serif; color: #6d6a62; white-space: nowrap; }
+.d4-team i { display: inline-block; width: 28px; height: 28px; border-radius: 8px; background: #d6d2c8; vertical-align: -8px; margin-right: 12px; }
+.d4-title { left: 368px; top: 38px; font: 650 48px/1 Inter, sans-serif; letter-spacing: -0.02em; }
+.d4-sub { left: 588px; top: 56px; font: 400 24px/1 Inter, sans-serif; color: #6d6a62; white-space: nowrap; }
+.d4-search { left: 1236px; top: 34px; width: 470px; height: 60px; border-radius: 30px; background: #fff; box-shadow: inset 0 0 0 2px #dcd9d0; font: 400 22px/60px Inter, sans-serif; color: #9a978e; padding-left: 58px; white-space: nowrap; }
+.d4-search::before { content: ""; position: absolute; left: 22px; top: 19px; width: 14px; height: 14px; border: 3px solid #9a978e; border-radius: 50%; }
+.d4-avatar { left: 1790px; top: 38px; width: 54px; height: 54px; border-radius: 27px; background: #ded9ff; color: #3a2bb8; font: 600 20px/54px Inter, sans-serif; text-align: center; }
+.d4-filters { left: 368px; top: 124px; display: flex; gap: 14px; }
+.d4-chip { position: relative; height: 56px; padding: 0 50px 0 22px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 2px #dcd9d0; font: 500 22px/56px Inter, sans-serif; color: #2b2925; white-space: nowrap; }
+.d4-chip b { font-weight: 600; color: #0a0a0a; }
+.d4-chip::after { content: ""; position: absolute; right: 22px; top: 20px; width: 9px; height: 9px; border-right: 3px solid #6d6a62; border-bottom: 3px solid #6d6a62; transform: rotate(45deg); }
+.d4-chip.add { box-shadow: inset 0 0 0 2px #cfcbc1; background: transparent; color: #6d6a62; padding-right: 22px; }
+.d4-chip.add::after { display: none; }
+.d4-chip.open { box-shadow: inset 0 0 0 2px #6b4dff; }
+.d4-card { background: #fff; border-radius: 16px; box-shadow: inset 0 0 0 2px #e3e0d8; }
+.d4-kl { left: 28px; top: 26px; font: 500 22px/1 Inter, sans-serif; color: #6d6a62; white-space: nowrap; }
+.d4-kv { left: 26px; top: 62px; font: 650 58px/1 Inter, sans-serif; letter-spacing: -0.03em; white-space: nowrap; }
+.d4-kn { left: 28px; top: 120px; font: 500 20px/1 Inter, sans-serif; color: #6d6a62; white-space: nowrap; }
+.d4-ct { left: 32px; top: 28px; font: 600 26px/1 Inter, sans-serif; white-space: nowrap; }
+.d4-cs { left: 32px; top: 66px; font: 400 20px/1 Inter, sans-serif; color: #8a877e; white-space: nowrap; }
+.d4-bar { width: 44px; border-radius: 6px 6px 0 0; background: #d3ccff; }
+.d4-bar.now { background: #6b4dff; }
+.d4-mon { width: 44px; text-align: center; font: 500 18px/1 Inter, sans-serif; color: #8a877e; }
+.d4-axis { left: 40px; top: 600px; width: 820px; height: 2px; background: #e3e0d8; }
+.d4-tabs { left: 28px; top: 68px; display: flex; gap: 26px; font: 500 21px/1 Inter, sans-serif; color: #8a877e; white-space: nowrap; }
+.d4-tabs span { position: relative; padding-bottom: 12px; }
+.d4-tabs span.on { color: #0a0a0a; font-weight: 600; }
+.d4-ul { top: 98px; height: 3px; border-radius: 2px; background: #6b4dff; }
+.d4-rule { left: 28px; top: 104px; width: 500px; height: 2px; background: #efede7; }
+.d4-row { left: 28px; width: 500px; height: 54px; display: grid; grid-template-columns: 1fr 140px 110px; align-items: center; font: 400 22px/1 Inter, sans-serif; border-bottom: 2px solid #f0eee8; white-space: nowrap; }
+.d4-row b { font-weight: 600; }
+.d4-row span { color: #6d6a62; }
+.d4-row em { font-style: normal; font-weight: 600; text-align: right; }
+.d4-ai { background: #f8f7f3; border-radius: 16px; box-shadow: inset 0 0 0 2px #e8e5de; color: #9a978e; }
+.d4-aih { left: 28px; top: 26px; font: 600 26px/1 Inter, sans-serif; color: #5f5c55; white-space: nowrap; padding-left: 38px; }
+.d4-aih svg { position: absolute; left: 0; top: -1px; }
+.d4-aiin { left: 28px; top: 76px; width: 500px; height: 66px; border-radius: 14px; background: #efede7; font: 400 26px/66px Inter, sans-serif; color: #67645c; padding-left: 24px; white-space: nowrap; }
+.d4-aiin.hover { box-shadow: inset 0 0 0 2px #c9c2f7; }
+.d4-aiin i { position: absolute; right: 12px; top: 12px; width: 42px; height: 42px; border-radius: 21px; background: #dcd8f4; color: #fff; font: 600 22px/42px Inter, sans-serif; font-style: normal; text-align: center; }
+.d4-aiw { left: 28px; top: 172px; font: 500 26px/1 Inter, sans-serif; color: #6d6a62; white-space: nowrap; padding-left: 36px; }
+.d4-aiw::before { content: ""; position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #b3afa5; box-sizing: border-box; }
+.d4-aiw::after { content: ""; position: absolute; left: 10px; top: 6px; width: 3px; height: 8px; background: #b3afa5; box-shadow: 3px 6px 0 -0px #b3afa5; }
+.d4-menu { left: 368px; top: 190px; width: 340px; padding: 10px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 2px #dcd9d0, 0 14px 30px rgb(0 0 0 / 0.14); }
+.d4-menu div { position: relative; height: 54px; padding-left: 18px; border-radius: 9px; font: 500 24px/54px Inter, sans-serif; color: #2b2925; white-space: nowrap; }
+.d4-menu div.sel { background: #f0eee8; font-weight: 600; color: #0a0a0a; }
+.d4-menu div.sel::after { content: ""; position: absolute; right: 22px; top: 16px; width: 9px; height: 17px; border-right: 3px solid #6b4dff; border-bottom: 3px solid #6b4dff; transform: rotate(45deg); }
+.d4-menu div.hover { background: #ece9ff; }
+
+/* ui chat5: Konect's chat card at its shown size, 500 x 890 (design-b5 §3.5; round4/mock-b5/mock.html's .card and
+   .slab). Per the design doc, not the mock: SAME AI MODEL and the row status at 26 and 24 px, the rule at y 154, the
+   rows from y 172, the summary, the message and the caret. */
+.k5 { position: absolute; }
+.k5-slab { position: absolute; border-radius: 40px; background: #008746; }
+.k5-card { position: absolute; overflow: hidden; border-radius: 40px; background: #fafaf7; color: #0a0a0a; font-family: Inter, sans-serif; box-shadow: inset 0 0 0 2px rgb(10 10 10 / 0.12); }
+.k5-card > * { position: absolute; }
+.k5-icon { left: 36px; top: 40px; width: 76px; height: 76px; border-radius: 19px; display: block; }
+.k5-word { left: 132px; top: 42px; font: 500 50px/1 "Space Grotesk", sans-serif; letter-spacing: -0.035em; white-space: nowrap; }
+.k5-sub { left: 132px; top: 98px; display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 8px 0 0; font: 500 26px/1 "JetBrains Mono", monospace; letter-spacing: 0.1em; white-space: nowrap; }
+.k5-sub i { width: 14px; height: 14px; background: #008746; flex: none; }
+.k5-sub span { padding: 5px 6px; margin-left: -6px; background: linear-gradient(#f2e7a2, #f2e7a2) no-repeat 0 0 / 0% 100%; }
+.k5-rule { background: #0a0a0a; }
+.k5-empty { left: 36px; top: 186px; font: 400 30px/1.3 Inter, sans-serif; color: rgb(10 10 10 / 0.62); white-space: nowrap; }
+.k5-row { overflow: hidden; }
+.k5-rowin { position: absolute; left: 0; top: 0; width: 100%; height: 86px; display: flex; align-items: center; gap: 22px; border-bottom: 2px solid rgb(10 10 10 / 0.14); }
+.k5-mark { width: 22px; height: 22px; background: #0a0a0a; flex: none; }
+.k5-row.on .k5-mark { background: #008746; }
+.k5-name { font: 500 40px/1 Inter, sans-serif; letter-spacing: -0.015em; white-space: nowrap; }
+.k5-stat { position: absolute; right: 0; top: 30px; font: 500 24px/1 "JetBrains Mono", monospace; font-style: normal; letter-spacing: 0.1em; white-space: nowrap; } /* right-aligned at 428 (design-b5 §3.5); out of the flex row so "Spreadsheet" + "CONNECTED" at 40/24 px (430 px with the gaps) is not clipped */
+.k5-sum { display: flex; align-items: center; gap: 6px; height: 24px; font: 500 24px/1 "JetBrains Mono", monospace; letter-spacing: 0.1em; white-space: nowrap; }
+.k5-sum i { width: 14px; height: 14px; background: #008746; flex: none; }
+.k5-sum span { margin-left: 20px; }
+.k5-msg { font: 400 36px/1.25 Inter, sans-serif; letter-spacing: -0.01em; }
+.k5-msg small { display: block; margin-bottom: 10px; font: 500 20px/1 "JetBrains Mono", monospace; letter-spacing: 0.12em; color: rgb(10 10 10 / 0.72); }
+.k5-comp { display: flex; align-items: center; padding: 0 26px; box-shadow: inset 0 0 0 3px rgb(10 10 10 / 0.2); font: 400 32px/1 Inter, sans-serif; color: rgb(10 10 10 / 0.6); white-space: nowrap; }
+.k5-caret { position: absolute; left: 26px; top: 31px; width: 2.5px; height: 34px; background: #0a0a0a; }
+.k5-send { width: 24px; height: 24px; margin-left: auto; background: #008746; flex: none; }
+
+/* ui replyCard: the approval card, 960 x 600 (design-b6 §4.3; round4/mock-b6/mock.html's .card, .chip, .chips, .tag
+   and .tagrow). Per spec §5 and design-b6, not the mock: the quote at rgb(10 10 10 / .62), "Approve" at 60 px. */
+.k6 { position: absolute; border-radius: 24px; background: #fafaf7; color: #0a0a0a; font-family: Inter, sans-serif; box-shadow: 0 1px 2px rgb(0 0 0 / 0.18); }
+.k6 > *, .k6-head > *, .k6-keywrap > * { position: absolute; }
+.k6-icon { left: 48px; top: 38px; width: 48px; height: 48px; border-radius: 12px; display: block; }
+.k6-name { left: 112px; top: 48px; font: 600 30px/1 Inter, sans-serif; letter-spacing: -0.02em; white-space: nowrap; }
+.k6-quote { right: 48px; top: 52px; font: 500 22px/1 "JetBrains Mono", monospace; letter-spacing: 0.1em; color: rgb(10 10 10 / 0.62); white-space: nowrap; padding: 3px 0; background: linear-gradient(#f2e7a2, #f2e7a2) no-repeat 0 0 / 0% 100%; }
+.k6-quote.hl { color: #0a0a0a; }
+.k6-rule { background: rgb(10 10 10 / 0.14); transform-origin: 0 50%; }
+.k6-title { font: 650 64px/1 Inter, sans-serif; letter-spacing: -0.03em; white-space: nowrap; }
+.k6-meta { font: 500 44px/1 Inter, sans-serif; letter-spacing: -0.02em; white-space: nowrap; color: rgb(10 10 10 / 0.62); }
+.k6-meta b { color: #0a0a0a; font-weight: 600; }
+.k6-chips { display: flex; gap: 14px; }
+.k6-chip { position: relative; transform-origin: 0 50%; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 18px 0 16px; border-radius: 22px; background: #f0eee8; font: 500 22px/1 "JetBrains Mono", monospace; letter-spacing: 0.08em; color: rgb(10 10 10 / 0.72); white-space: nowrap; }
+.k6-chip i { width: 10px; height: 10px; background: #0a0a0a; }
+.k6-tagrow { perspective: 900px; }
+.k6-tag { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 20px; height: 84px; padding: 0 34px 0 30px; border-radius: 42px; font: 650 40px/1 Inter, sans-serif; letter-spacing: -0.015em; white-space: nowrap; transform-origin: 50% 100%; backface-visibility: hidden; }
+.k6-tag i { width: 22px; height: 22px; flex: none; }
+.k6-need { background: #fbe3dc; color: #9c2f16; }
+.k6-need i { background: #e15a3b; }
+.k6-done { background: #dcefe4; color: #00653a; }
+.k6-done i { background: #008746; }
+.k6-keyunder { border-radius: 18px; background: #0a0a0a; }
+.k6-key { border-radius: 18px; background: #008746; color: #fafaf7; display: flex; align-items: center; justify-content: center; gap: 22px; font: 650 60px/1 Inter, sans-serif; letter-spacing: -0.02em; }
+.k6-key svg { display: block; flex: none; }
+.k6-dots { display: flex; gap: 14px; }
+.k6-dots i { width: 22px; height: 22px; border: 4px solid #0a0a0a; }
+.k6-dots i.on { background: #0a0a0a; }
+
+/* ui hiLabel: a label on its ink tab, with the highlighter (b8, b9) */
+.k8-group { position: absolute; left: 0; top: 0; }
+.k8-tab { position: absolute; background: #0a0a0a; }
+.k8-hl { position: absolute; background: #f2e7a2; }
