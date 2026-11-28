@@ -39,7 +39,7 @@ type Frame = { raw: number; frost: number; n: number; clips: [string, number, nu
 /** In the page: draw frame f and read it. Clips: [id, clip frame, shown width, shown height, blurred] of every
  *  visible clip image. */
 const audit = (arg: { f: number; grid: number }) => {
-  const w = window as unknown as { __video: { seek(t: number): Promise<void> }; __ids?: WeakMap<Element, string>; __n?: number; __seen?: Map<Element, number> };
+  const w = window as unknown as { __video: { seek(t: number): Promise<void> }; __ids?: WeakMap<Element, string | Record<string, string>>; __n?: number; __seen?: Map<Element, number> };
   void w.__video.seek(arg.f / 30); // draws synchronously; the image decodes it then waits for are not needed here
   const ids = (w.__ids ??= new WeakMap());
   const seen = (w.__seen ??= new Map());
@@ -53,6 +53,8 @@ const audit = (arg: { f: number; grid: number }) => {
     const alpha = /^rgba|\/|color\(/.test(s.backgroundColor) ? Number(m[3] ?? 1) : s.backgroundColor === "transparent" ? 0 : 1;
     return alpha >= 0.9 ? "solid" : alpha > 0.02 ? "veil" : "clear";
   };
+  /** The clip an image shows: clipImg's data-slug, or the slug in its source (kit clipWindow sets only the source). */
+  const slugOf = (img: HTMLImageElement) => img.dataset.slug ?? (img.getAttribute("src") ?? "").match(/clips\/([^/]+)\//)?.[1] ?? null;
   /** Inside a wrapper with a blur filter: a frosted backdrop made from the picture, not the picture itself. */
   const blurred = (e: Element) => {
     for (let p: Element | null = e; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).filter.includes("blur")) return true;
@@ -62,7 +64,7 @@ const audit = (arg: { f: number; grid: number }) => {
     let c = kind.get(e);
     if (c) return c;
     const tag = e.tagName.toLowerCase();
-    const slug = (e as HTMLElement).dataset?.slug;
+    const slug = tag === "img" ? slugOf(e as HTMLImageElement) : null;
     if (tag === "img") c = slug ? (/frost|card6/.test(slug) || blurred(e) ? "frost" : "footage") : "solid";
     else if (e instanceof SVGElement) c = tag === "svg" ? bg(e) : "solid"; // shapes are hit only where they paint
     else c = bg(e);
@@ -86,10 +88,17 @@ const audit = (arg: { f: number; grid: number }) => {
         break;
       }
     }
-  for (const img of document.querySelectorAll<HTMLImageElement>("img[data-slug]")) {
-    if (!vis(img)) continue;
-    let id = ids.get(img);
-    if (!id) ids.set(img, (id = `${img.closest("section")?.className.replace("scene scene--", "") ?? "?"}:${img.dataset.slug}:${(w.__n = (w.__n ?? 0) + 1)}`));
+  for (const img of document.querySelectorAll<HTMLImageElement>("img")) {
+    const slug = slugOf(img);
+    if (!slug || !vis(img)) continue;
+    // one id per image element and clip: a window that shows several clips in turn is several rows
+    const key = `${slug}`;
+    const known = (ids.get(img) ?? {}) as Record<string, string>;
+    if (!known[key]) {
+      known[key] = `${img.closest("section")?.className.replace("scene scene--", "") ?? "?"}:${slug}:${(w.__n = (w.__n ?? 0) + 1)}`;
+      ids.set(img, known as unknown as string);
+    }
+    const id = known[key];
     let sx = 1, sy = 1;
     for (let e: Element | null = img; e && e !== document.body; e = e.parentElement) {
       const t = getComputedStyle(e).transform;
